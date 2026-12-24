@@ -13,7 +13,8 @@ import re;s=open('$O/ecran.xml').read()
 m=re.search(r'text=\"(?:Jouer|Reprendre)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s)
 print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print($L//2,$H*785//1000)")
 adb shell input tap $B; sleep 12; photo 2-jeu
-adb shell input keyevent 4; sleep 3; adb shell am force-stop $P
+# trois fermetures brutales de suite, sans prévenir l'app : la partie doit toujours être là
+for n in 1 2 3; do adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.JeuActivity >/dev/null; sleep 12; photo 3-brutal-$n; adb shell input tap $B; sleep 14; done
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
-adb shell am start -W -n $P/.JeuActivity; sleep 15; adb shell pidof $P >/dev/null || { echo relance; adb shell am start -W -n $P/.JeuActivity; sleep 15; }; photo 3-sans-internet
-adb logcat -d | grep -iE "chromium|AndroidRuntime|$P" | tail -60 > $O/logcat.txt
+adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.JeuActivity; sleep 20; photo 4-sans-internet
+adb logcat -d | grep -E "Killing|died|FATAL|AndroidRuntime|$P" | grep -v AppsFilter > $O/logcat.txt
