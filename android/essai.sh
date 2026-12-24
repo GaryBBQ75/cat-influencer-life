@@ -10,7 +10,7 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/
 B=$(python3 -c "
 import re;s=open('$O/ecran.xml').read()
 m=re.search(r'text=\"(?:Jouer|Reprendre)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s)
-print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print($L//2,$H*74//100)")
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print($L//2,$H*785//1000)")
 adb shell input tap $B; sleep 12; photo 2-jeu
 adb shell input keyevent 4; sleep 3; adb shell am force-stop $P
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
