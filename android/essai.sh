@@ -2,6 +2,7 @@
 P=com.garylegrill.catinfluencerlife; O=sortie
 photo() { adb exec-out screencap -p > $O/$1.png; }
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n $P/.JeuActivity; sleep 25; photo 1-accueil
 W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); L=${W%x*}; H=${W#*x}
