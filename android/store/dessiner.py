@@ -13,6 +13,9 @@ s=s.replace(a,"if (o.air) c.rotate(-.08); if (o.tilt) c.rotate(o.tilt); head(")
 a="c.moveTo(-12, -16); c.bezierCurveTo("
 assert s.count(a)==1,s.count(a)
 s=s.replace(a,"c.moveTo(-12, -16); if (o.queue) c.bezierCurveTo(...o.queue); else c.bezierCurveTo(")
+a="  if (ex === 'duck') { ci(0, 14, 6,"
+assert s.count(a)==1
+s=s.replace(a,"  if (ex === 'rire') { c.save(); c.beginPath(); c.moveTo(-6.2, 13.4); c.quadraticCurveTo(-2, 15.6, 0, 12); c.quadraticCurveTo(2, 15.6, 6.2, 13.4); c.bezierCurveTo(6, 19, 3.4, 22, 0, 22); c.bezierCurveTo(-3.4, 22, -6, 19, -6.2, 13.4); c.fillStyle = '#8b2740'; c.fill(); c.clip(); ci(0, 21, 4.6, '#ff8f9f', 3.4); c.restore(); cu(ink, 2.4, 0, 9, -2, 15, -8, 12); cu(ink, 2.4, 0, 9, 2, 15, 8, 12); }\n  else if (ex === 'duck') { ci(0, 14, 6,")
 JS=r'''
 const Q = { mimi: { coat: 'mimi', wear: { top: 'roi', head: 'couronne' } }, gizmo: { coat: 'gizmo', wear: { top: 'plage', face: 'ronde', head: 'casq' } }, bobo: { coat: 'bobo', wear: { top: 'pyj', head: 'fleurs' } } };
 // téléphone du jeu, de dos, avec ses oreilles de chat
@@ -22,15 +25,18 @@ const tel = (x, y, s, r) => { c.save(); c.translate(x, y); c.rotate(r); c.scale(
   ci(0, 9, 6.5, '#ffd3df', 5.2); for (const [a, b] of [[-7, 1], [-2.5, -2.5], [2.5, -2.5], [7, 1]]) ci(a, b, 2.4, '#ffd3df', 3); li('#ffffff66', 2.5, 15, -22, 15, 16); c.restore(); };
 window.TEL = tel;
 // bras plié : épaule, coude, main ; m = manche, v = V de la victoire, tel = tient le téléphone
-window.BRAS = (b, f, C) => { const [x0, y0, x1, y1, x2, y2] = b.p, L = 9; if (b.tel) { window.TEL(x2 + 2, y2 - 9, .56, b.tel); }
-  if (b.dev) { c.globalCompositeOperation = 'source-atop'; c.strokeStyle = '#6b1f1f3a'; c.lineCap = 'round'; c.lineWidth = L + 3; c.beginPath(); c.moveTo(x0, y0 + 1.6); c.quadraticCurveTo(x1, y1 + 1.6, x2, y2 + 1.6); c.stroke(); c.globalCompositeOperation = 'source-over'; }
-  c.strokeStyle = f; c.lineWidth = L; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x1, y1, x2, y2); c.stroke();
-  if (b.m) { const t = b.t || .3, qx = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t * t * x2, qy = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * y1 + t * t * y2; c.strokeStyle = b.m; c.lineWidth = 11.4; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + (x1 - x0) * t * .9, y0 + (y1 - y0) * t * .9, qx, qy); c.stroke(); if (b.m === '#fff') { const dx = 2 * (1 - t) * (x1 - x0) + 2 * t * (x2 - x1), dy = 2 * (1 - t) * (y1 - y0) + 2 * t * (y2 - y1), n = Math.hypot(dx, dy); c.lineCap = 'butt'; for (const e of [2.6, -2.2]) { const X = qx + dx / n * e, Y = qy + dy / n * e, h = e > 0 ? 4.9 : 5.6; c.strokeStyle = '#2f6396'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - dy / n * h, Y + dx / n * h); c.lineTo(X + dy / n * h, Y - dx / n * h); c.stroke(); } c.lineCap = 'round'; } }
-  const P = C.paw || f, a = b.r || 0; c.save(); c.translate(x2, y2); c.rotate(a);
-  if (b.v) { li(P, 4.6, -2, -3, -5, -12); li(P, 4.6, 2, -3, 5, -12); ci(0, 0, 6.4, P, 5.8); ci(-2.5, .6, 2, '#0000000f'); }
-  else if (b.tel) { ci(1, 0, 6.6, P, 5.4); for (const k of [-3, 0, 3]) li(C.d, .9, k + 1.5, -3.8, k + 1.5, -1.2); }
-  else if (b.pat) { ci(0, -2, 6.8, P, 6.4); ci(0, -.6, 3, '#ffb3bd', 2.4); for (const k of [-1, 0, 1]) ci(k * 3.4, -4.8 - (k ? 0 : .8), 1.25, '#ffb3bd', 1.5); }
-  else ci(0, 0, 5.8, P); c.restore(); };
+window.BRAS = (b, f, C) => { // épaule, coude, poignet : deux segments courts qui s'affinent
+  const [sx, sy, ex, ey, hx, hy] = b.p, P = C.paw || f, D = '#6b1f1f2e';
+  const seg = (x0, y0, x1, y1, r0, r1, col) => { const d = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); c.save(); c.translate(x0, y0); c.rotate(a); c.fillStyle = col; c.beginPath(); c.arc(0, 0, r0, Math.PI / 2, -Math.PI / 2); c.lineTo(d, -r1); c.arc(d, 0, r1, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill(); c.restore(); };
+  if (b.dev) { c.globalCompositeOperation = 'source-atop'; seg(sx + .5, sy + 1.6, ex + .5, ey + 1.6, 6.2, 5.8, D); seg(ex + .5, ey + 1.6, hx + .5, hy + 1.6, 5.8, 5.4, D); c.globalCompositeOperation = 'source-over'; }
+  if (b.tel) window.TEL(hx + b.tx, hy + b.ty, b.ts || .56, b.tel);
+  seg(sx, sy, ex, ey, 5.6, 4.9, f); seg(ex, ey, hx, hy, 4.9, 4.3, f);
+  if (b.m) { const k = b.k || .62, mx = sx + (ex - sx) * k, my = sy + (ey - sy) * k; seg(sx, sy, mx, my, 5.8, 6.2, b.m); const a = Math.atan2(ey - sy, ex - sx); c.save(); c.translate(mx, my); c.rotate(a); c.fillStyle = f; c.fillRect(1.2, -4.9, 6, 9.8); c.fillStyle = b.m; c.fillRect(-3, -6.2, 4.2, 12.4); if (b.ray) { c.fillStyle = '#2f6396'; c.fillRect(-1.2, -6.2, 2, 12.4); c.fillRect(-5.4, -6.05, 2, 12.1); } c.restore(); seg(mx + (ex - mx) * .55, my + (ey - my) * .55, ex, ey, 4.95, 4.9, f); }
+  c.save(); c.translate(hx, hy); c.rotate(b.r || 0);
+  if (b.v) { li(P, 5, -2, -3, -4.6, -11); li(P, 5, 2.2, -3, 4.8, -11); ci(0, 0, 6.6, P, 6); li('#0000001c', 1, -4, .5, 1, 1.6); }
+  else if (b.tel) { ci(0, 0, 6.8, P, 5.6); for (const k of [-3, 0, 3]) li(C.d, 1, k + .5, -4, k + .5, -1.4); }
+  else if (b.pat) { ci(0, -2, 7, P, 6.6); ci(0, -.4, 3.2, '#ffb3bd', 2.5); for (const k of [-1, 0, 1]) ci(k * 3.6, -4.9 - (k ? 0 : .9), 1.35, '#ffb3bd', 1.6); }
+  else { ci(0, 0, 6, P, 5.4); for (const k of [-1.6, 1.6]) li(C.d, .9, 2.4, k, 5, k); } c.restore(); };
 const buste = (q, x, y, s, rot, ex) => { const C = COATS[q.coat]; c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
   c.fillStyle = C.a; c.beginPath(); c.ellipse(0, 62, 37, 42, 0, 0, TAU); c.fill(); ci(0, 66, 22, C.l, 34);
   c.save(); c.beginPath(); c.ellipse(0, 62, 38, 43, 0, 0, TAU); c.clip(); c.translate(0, 121); c.scale(2.35, 2.35); outfit(q.wear.top); c.restore();
@@ -48,16 +54,16 @@ Q.mimi.wear.top = 'marin'; Q.bobo.wear.top = 'pois';
 const K = { x: 0 };
 const trio = (px) => {
   const pose = (x, y, r, f) => { c.save(); c.translate(x, y); c.rotate(r); f(); c.restore(); };
-  contour(() => pose(122, 404, -.06, () => cat(0, 0, { ...Q.gizmo, s: 2.95, t: 1.1, dir: -1, ex: 'smile', tilt: .07, bras: [{ p: [12, -33, 30, -19, 35, -36], v: 1, r: .3, m: '#ff8a5c', t: .22, dev: 1 }, { p: [-13, -32, -24, -26, -18, -18], m: '#ff8a5c' }] })), px);
-  contour(() => pose(394, 404, .06, () => cat(0, 0, { ...Q.bobo, s: 2.95, t: 1.1, dir: 1, ex: 'smile', tilt: .08, bras: [{ p: [12, -33, 31, -20, 34, -37], pat: 1, r: .25, m: '#e8345c', t: .2, dev: 1 }, { p: [-13, -32, -25, -24, -16, -17], m: '#e8345c' }] })), px);
-  contour(() => pose(262, 496, -.03, () => cat(0, 0, { ...Q.mimi, s: 3.4, t: .6, dir: -1, queue: [-30, 2, -58, -2, -50, -30], ex: 'smile', tilt: -.05, bras: [{ p: [12, -33, 27, -13, 36, -29], tel: .16, m: '#fff', t: .13, dev: 1 }, { p: [-12, -33, -36, -24, -14, -15], m: '#fff', t: .11, dev: 1 }] })), px);
+  contour(() => pose(116, 410, -.08, () => cat(0, 0, { ...Q.gizmo, s: 3.1, t: 1.1, dir: -1, ex: 'rire', tilt: .06, bras: [{ p: [13, -33, 25, -24, 34, -36], v: 1, r: .2, m: '#ff8a5c', dev: 1 }, { p: [-13, -33, -21, -25, -14, -18], m: '#ff8a5c' }] })), px);
+  contour(() => pose(400, 410, .08, () => cat(0, 0, { ...Q.bobo, s: 3.1, t: 1.1, dir: 1, ex: 'rire', tilt: .06, bras: [{ p: [13, -33, 25, -24, 33, -36], pat: 1, r: .25, m: '#e8345c', dev: 1 }, { p: [-13, -33, -21, -25, -14, -18], m: '#e8345c' }] })), px);
+  contour(() => pose(260, 520, 0, () => cat(0, 0, { ...Q.mimi, s: 3.75, t: .6, dir: -1, queue: [-30, 2, -56, -2, -46, -28], ex: 'rire', tilt: -.04, bras: [{ p: [13, -33, 24, -22, 34, -31], tel: .14, tx: 1, ty: -9, ts: .6, m: '#fff', ray: 1, dev: 1 }, { p: [-13, -33, -26, -24, -15, -16], m: '#fff', ray: 1, dev: 1, r: 0 }] })), px);
 };
 window.icone = (n, v) => inCanvas(n, n, () => { c.scale(n / 512, n / 512); const g = c.createLinearGradient(0, 0, 0, 512); (v ? ['#3aa5d8', '#bfeae6'] : ['#ffcf4a', '#ff7a6b']).forEach((f, i) => g.addColorStop(i, f)); c.fillStyle = g; c.fillRect(0, 0, 512, 512);
   c.save(); c.translate(256, 300); for (let i = 0; i < 16; i += 2) { c.rotate(TAU / 8); c.fillStyle = '#ffffff24'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-75, -560); c.lineTo(75, -560); c.fill(); } c.restore(); halo(256, 270, 300, '#fff6cc88', '#fff6cc00');
-  c.translate(256, 256); c.scale(.91, .91); c.translate(-251, -268); trio(n / 512 * 7); coeur(70, 420, 1.8, '#ff5a7d', -.25); coeur(48, 378, 1.1, '#fff', .2); }).toDataURL('image/png');
+  c.translate(256, 256); c.scale(.9, .9); c.translate(-247, -286); trio(n / 512 * 7); coeur(66, 440, 1.8, '#ff5a7d', -.25); coeur(44, 398, 1.1, '#fff', .2); }).toDataURL('image/png');
 window.banniere = (W) => { const k = W / 1024, d = S.tod, m = S.meteo; S.tod = .44; S.meteo = 'soleil'; const r = inCanvas(1024 * k, 500 * k, v => { render(v.getContext('2d'), 1024 * k, 500 * k, BX, BY, BZ, 3.1, { still: 1 }); c = v.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
   const g = c.createLinearGradient(0, 0, 700, 0); g.addColorStop(0, '#ea635080'); g.addColorStop(.6, '#ea635030'); g.addColorStop(1, '#ee6f6200'); c.fillStyle = g; c.fillRect(0, 0, 1024, 500); halo(740, 260, 380, '#ffe9a855', '#ffe9a800');
-  c.save(); c.translate(482, 0); c.scale(1, 1); c.translate(2, -6); trio(k * 6); c.restore();
+  c.save(); c.translate(482, 0); c.scale(1, 1); c.scale(.94, .94); c.translate(16, 4); trio(k * 6); c.restore();
   
   const T = (t, x, y, z) => { c.font = z + 'px "Lilita One"'; c.textAlign = 'left'; c.lineJoin = 'round'; c.fillStyle = '#c93f35'; c.fillText(t, x, y + z * .06); c.shadowColor = '#6b1f2f66'; c.shadowBlur = 24 * k; c.shadowOffsetY = 10 * k; c.fillText(t, x, y + z * .06); c.shadowColor = 'transparent'; c.fillStyle = '#fff'; c.fillText(t, x, y); };
   T('Cat', 46, 116, 86); T('Influencer', 46, 197, 86); T('Life', 46, 278, 86);
