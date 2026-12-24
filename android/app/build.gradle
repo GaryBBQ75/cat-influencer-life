@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.garylegrill.catinfluencerlife'
+    compileSdk 36
+    defaultConfig {
+        // Identifiant du Play Store : définitif après le premier envoi.
+        applicationId 'com.garylegrill.catinfluencerlife'
+        minSdk 24
+        targetSdk 36
+        versionCode((project.findProperty('numero') ?: '1').toString().toInteger())
+        versionName "1.0.${project.findProperty('numero') ?: '1'}"
+    }
+    // Le jeu de secours, embarqué tel quel.
+    sourceSets { main { assets.srcDirs = ['../../www'] } }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

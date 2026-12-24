@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Cat Influencer Life</string>
+    <color name="fond">#FF6F74</color>
+    <style name="Jeu" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:colorAccent">#FF6B57</item>
+    </style>
+</resources>
