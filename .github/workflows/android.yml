@@ -1,4 +1,4 @@
-# Fabrique l'app Android, l'essaie sur un téléphone virtuel et range le résultat dans la branche « essais-android ».
+# Fabrique l'app Android (avec la dernière version du jeu), l'essaie sur un téléphone virtuel et range le résultat dans la branche « essais-android ».
 name: Android
 on:
   push:
