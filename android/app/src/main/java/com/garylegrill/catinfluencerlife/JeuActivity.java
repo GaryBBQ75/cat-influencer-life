@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -31,6 +33,7 @@ public class JeuActivity extends Activity {
 
     private WebView vue;
     private volatile boolean secours = false;
+    private boolean affiche = false;
     private String copie;
     private ValueCallback<Uri[]> choix;
 
@@ -69,6 +72,7 @@ public class JeuActivity extends Activity {
             }
         });
         vue.loadUrl(ADRESSE);
+        vue.postDelayed(() -> { if (!affiche) passerEnSecours(); }, 12000); // réseau trop lent
     }
 
     private class Client extends WebViewClient {
@@ -95,13 +99,24 @@ public class JeuActivity extends Activity {
         }
 
         @Override
+        public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
+            h.cancel(); // adresse mal sécurisée : jamais ouverte, on joue sur la copie embarquée
+            passerEnSecours();
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView v, String u) {
+            affiche = true;
+        }
+
+        @Override
         public void onReceivedHttpError(WebView v, WebResourceRequest q, WebResourceResponse e) {
             if (q.isForMainFrame()) passerEnSecours();
         }
     }
 
     private void passerEnSecours() {
-        if (secours) return;
+        if (secours || isDestroyed()) return;
         secours = true;
         vue.post(() -> vue.loadUrl(ADRESSE));
     }
