@@ -1,4 +1,4 @@
-package com.garylegrill.catinfluencerlife;
+package cat.influencer.life;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

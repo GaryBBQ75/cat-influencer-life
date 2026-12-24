@@ -1,11 +1,11 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.garylegrill.catinfluencerlife'
+    namespace 'cat.influencer.life'
     compileSdk 36
     defaultConfig {
         // Identifiant du Play Store : définitif après le premier envoi.
-        applicationId 'com.garylegrill.catinfluencerlife'
+        applicationId 'cat.influencer.life'
         minSdk 24
         targetSdk 36
         versionCode((project.findProperty('numero') ?: '1').toString().toInteger())

@@ -1,5 +1,5 @@
 # Lance l'app, crée une partie, la coupe d'internet, la rouvre : la partie doit être là.
-P=com.garylegrill.catinfluencerlife; O=sortie
+P=cat.influencer.life; O=sortie
 photo() { adb exec-out screencap -p > $O/$1.png; }
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put secure immersive_mode_confirmations confirmed
