@@ -125,7 +125,7 @@ body:not(.touch) .t{display:none}
 .choix{display:flex;gap:8px;align-items:center}.temps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 14px}.temps button{background:var(--tint);border-radius:16px;padding:7px;font-weight:800;display:grid;gap:2px}.temps canvas{width:100%;border-radius:11px}.temps .on{background:var(--ink);color:#fff}.temps small{font-weight:600;opacity:.8}
 .p-club{padding:12px}.p-club .big{width:100%;border-radius:16px;display:block}.p-club h3{font:20px "Lilita One",Nunito,sans-serif;margin:16px 0 8px}.p-club .cname{text-align:center}.petit{font-size:14px;line-height:1.35}.p-club .lieu p{font-size:14px;line-height:1.35}
 /* fenêtre simple, repas, chatons */
-#boxB{display:grid;gap:10px}#boxB>*,#boxB .cta,#boxB .soft{max-width:100%}#boxB .cta{width:100%}#boxB .items{margin:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#boxB .item canvas{aspect-ratio:3/2;object-fit:contain}#boxB .big,#boxB>canvas,#boxB>div>canvas{width:100%;border-radius:16px;display:block}#boxB img.big{max-height:38dvh;object-fit:contain;background:var(--tint)}.vign{width:100%;border-radius:11px;aspect-ratio:1;object-fit:cover}.purse{font:20px "Lilita One",Nunito,sans-serif;color:var(--teal)}#boxB .line{display:flex;gap:8px;align-items:center}#boxB input,.p-kids input{font:800 17px Nunito,sans-serif;color:var(--ink);border:0;background:var(--tint);border-radius:12px;padding:11px 14px;width:100%;user-select:text;-webkit-user-select:text}
+#mTick{display:grid;gap:8px;margin-bottom:10px}#mTick .cta,#mTick .soft{width:100%}.billet{width:min(100%,300px);display:block;margin:0 auto}#boxB{display:grid;gap:10px}#boxB>*,#boxB .cta,#boxB .soft{max-width:100%}#boxB .cta{width:100%}#boxB .items{margin:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#boxB .item canvas{aspect-ratio:3/2;object-fit:contain}#boxB .big,#boxB>canvas:not(.billet),#boxB>div>canvas{width:100%;border-radius:16px;display:block}#boxB img.big{max-height:38dvh;object-fit:contain;background:var(--tint)}.vign{width:100%;border-radius:11px;aspect-ratio:1;object-fit:cover}.purse{font:20px "Lilita One",Nunito,sans-serif;color:var(--teal)}#boxB .line{display:flex;gap:8px;align-items:center}#boxB input,.p-kids input{font:800 17px Nunito,sans-serif;color:var(--ink);border:0;background:var(--tint);border-radius:12px;padding:11px 14px;width:100%;user-select:text;-webkit-user-select:text}
 .etoiles{display:flex;justify-content:center;gap:4px}.etoiles button{background:none;font-size:40px;line-height:1;width:50px;height:50px;color:#c9b5c4;padding:0}.etoiles .on{color:#e29a1d}#boxB .fast{display:flex;flex-wrap:wrap;gap:6px}#boxB .fast button{color:var(--ink);background:var(--tint);border-radius:12px;padding:9px 12px;font-weight:800;font-size:15px}
 .robes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.robes button{background:var(--tint);border-radius:14px;padding:3px}.robes canvas{width:100%;display:block}.robes .on{background:var(--sun)}
 .p-kids{padding:12px}.p-kids .big{width:100%;border-radius:16px;display:block;margin:8px 0}.p-kids h3{font:20px "Lilita One",Nunito,sans-serif;margin:14px 0 4px}.p-kids .soft{margin-top:8px}.p-kids .cname{text-align:center}.p-kids .cta{width:100%;margin-top:12px}.bebe canvas{width:92px;border-radius:13px;flex:none}.bebe .soft2{width:100%}
@@ -221,7 +221,7 @@ body:not(.touch) .t{display:none}
 <div id="scene" hidden></div>
 <div class="veil" id="phone" hidden><div id="pBox"><div id="pTop"><button id="pBack" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pTitle"></b><span id="pTime"></span></div><div id="pScreen"></div></div></div>
 <div class="veil" id="missions" hidden><div class="card"><div class="head"><h2>Missions</h2><b id="mDone"></b><button class="x" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="rows" id="mList"></div><button class="soft" id="mSwap">Changer la mission choisie</button></div></div>
-<div class="veil" id="metro" hidden><div class="card"><div class="head"><h2>Métro</h2><button class="x" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="rows" id="mStops"></div></div></div>
+<div class="veil" id="metro" hidden><div class="card"><div class="head"><h2>Métro</h2><button class="x" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="mTick"></div><div class="rows" id="mStops"></div></div></div>
 <div class="veil" id="end" hidden><div class="card" style="text-align:center"><canvas id="endCat" width="400" height="260" style="width:100%"></canvas><h2>N° 1 du réseau !</h2><p style="margin:10px 0 16px" id="endText"></p><button class="cta" id="endGo">Continuer à jouer</button></div></div>
 
 <script>
@@ -1186,6 +1186,7 @@ const ride = ctx => {
   ci(tx + 566, ty + 62, 17, '#fffbe0', 20); ci(tx + 622, ty + 62, 17, '#fffbe0', 20); ci(tx + 568, ty + 62, 6, '#22102a', 14); ci(tx + 624, ty + 62, 6, '#22102a', 14); po('#ff8fa3', tx + 586, ty + 84, tx + 604, ty + 84, tx + 595, ty + 95); cu('#fff', 4, tx + 595, ty + 95, tx + 590, ty + 110, tx + 576, ty + 104); cu('#fff', 4, tx + 595, ty + 95, tx + 600, ty + 110, tx + 614, ty + 104);
   for (let i = 0; i < 6; i++) { ci(tx + 70 + i * 104, ty + 182, 19, '#2a2235'); ci(tx + 70 + i * 104, ty + 182, 8, '#b8adc9'); }
   c.fillStyle = '#fff'; c.font = '27px "Lilita One",sans-serif'; c.textAlign = 'center'; c.fillText('Prochain arrêt : ' + RIDE.s.metro, vw / 2, Math.min(h - 40, y0 + 254)); c.font = '800 16px Nunito,sans-serif'; c.fillStyle = '#cfc3dc'; c.fillText('Touche l\'écran pour descendre tout de suite', vw / 2, Math.min(h - 14, y0 + 282));
+  if (RIDE.t < 3.200) billet(vw / 2, y0 - 110 - Math.max(0, .35 - RIDE.t) * 700 - Math.max(0, RIDE.t - 2.800) * 900, .95, 0, RIDE.t);
 };
 const metro = x => { rr(x - 12, -160, 78, 100, 5, '#4a2b4f'); poster(x - 9, -157, 72, x / 10 | 0); rr(x - 46, -14, 92, 16, 4, '#8f7fa8'); rr(x - 40, -58, 80, 58, [8, 8, 0, 0], '#3a1d3f'); for (let i = 0; i < 4; i++) { c.fillStyle = ['#cfc3dc', '#a99aca', '#85749f', '#5f4f78'][i]; c.fillRect(x - 32 + i * 4, -8 - i * 10, 64 - i * 8, 8); } li('#0f7a82', 6, x - 44, -4, x - 44, -110); ci(x - 44, -122, 24, '#0f7a82'); po('#0f7a82', x - 66, -130, x - 63, -156, x - 46, -142); po('#0f7a82', x - 22, -130, x - 25, -156, x - 42, -142); c.fillStyle = '#fff'; c.font = '27px "Lilita One",sans-serif'; c.textAlign = 'center'; c.fillText('M', x - 44, -112); };
 const fair = T => {
@@ -1696,7 +1697,7 @@ const MT = {
   look: { t: a => 'Publie avec ce look : ' + byId(ITEMS, a).n, ok: a => Object.values(S.wear).includes(a), ev: 'post', mk: () => { const l = ITEMS.filter(i => wearable(i) && S.own.includes(i.id) && S.wear[i.k] !== i.id); return l.length ? pick(l).id : null; } },
   tri: { t: () => 'Filme 3 moments dans la même vidéo', ok: (a, d) => d.m.length >= 3, ev: 'video' },
   job: { t: () => 'Fais un petit boulot', at: () => { const j = JOBMT(); return { x: j ? j.x : P.x, h: 0 }; }, ok: () => true, ev: 'job', g: 1.200, mk: () => JOBMT() ? 1 : null }, tour: { t: () => 'Apprends un tour à ton animal', ok: () => true, ev: 'tour', g: 1.400, mk: () => S.pets.some(q => (q.tr || 0) < 5) ? 1 : null }, kerm: { t: () => 'Tiens un stand à la kermesse', at: () => ({ x: rm(S.kids.length ? eco(S.kids[0].ec).id : 'ecol').x + 3570, h: 0 }), ok: () => true, ev: 'kerm', g: 1.300, mk: () => S.kids.length ? 1 : null }, camp: { t: () => 'Parle de ta loi à trois chats', ok: () => true, ev: 'camp', m: 3, mk: () => laLoi() ? 1 : null },
-  num: { t: () => 'Demande son numéro à un chat dans la rue', at: () => { const n = prochain(); return n ? { x: n.x, h: -n.y } : { x: P.x, h: 0 }; }, ok: () => true, ev: 'num', g: 1.500, mk: () => S.contacts.length < 40 ? 1 : null }, sms: { t: () => 'Écris à tes contacts', ok: () => true, ev: 'sms', m: 3, mk: () => S.contacts.length ? 1 : null }, tube: { t: () => 'Voyage dans les tubes du ciel', at: () => ({ x: GARES.slice().sort((a, b) => Math.abs(a - P.x) - Math.abs(b - P.x))[0], h: 0 }), ok: () => true, ev: 'tube', g: 1.300, mk: () => 1 },
+  num: { t: () => 'Demande son numéro à un chat dans la rue', at: () => { const n = prochain(); return n ? { x: n.x, h: -n.y } : { x: P.x, h: 0 }; }, ok: () => true, ev: 'num', g: 1.500, mk: () => S.contacts.length < 40 ? 1 : null }, sms: { t: () => 'Écris à tes contacts', ok: () => true, ev: 'sms', m: 3, mk: () => S.contacts.length ? 1 : null }, tube: { t: () => 'Voyage dans les tubes du ciel', at: () => ({ x: GARES.slice().sort((a, b) => Math.abs(a - P.x) - Math.abs(b - P.x))[0], h: 0 }), ok: () => true, ev: 'tube', g: 1.300, mk: () => S.cash >= TICKET.tube ? 1 : null },
   amis: { t: () => 'Dis miaou à des chats', ok: () => true, ev: 'amis', m: 3 },
   pois: { t: () => 'Ramasse des poissons', ok: () => true, ev: 'pois', m: 12 },
   fam: { t: () => 'Câline les chatons des familles', ok: () => true, ev: 'fam', m: 2 },
@@ -1760,11 +1761,27 @@ const drawMissions = () => {
 };
 $('mSwap').onclick = () => { const i = S.missions.indexOf(tracked()); newMission(i); hud(); save(); drawMissions(); };
 const ARRETS = { 'Quartier des Moustaches': 'Mon carton', 'Centre-ville': 'Chat Mode', 'Miaouwood': 'Cinéma', 'Quartier des Arts': 'Galerie d\'art', 'Avenue Chic': 'Grand Magasin', 'Quartier des Familles': 'École publique', 'Palais Suprême': 'Palais de Mimi', 'Place de l\'Arène': 'Battles de fans', 'Quartier des Chatons': 'Adopter, habits de bébé', 'Marché gourmand': 'Épicerie, tables', 'Quartier des Stars': 'Imprimerie, Grand Stade', 'Quartier des Animaux': 'Animalerie, lapins', 'Colline des Savants': 'Académie d\'Or', 'Mont Ronron': 'École du Mont', 'Quartier des Cœurs': 'Mairie, Villa des Stars', 'Niche-Ville': 'Café des Toutous', 'Port de Plaisance': 'Aquarium, Costumerie', 'Cité de l\'Espace': 'La fusée pour la Lune', 'Jardin des Mille Fleurs': 'Moulin, salon de thé' };
-const drawMetro = () => $('mStops').replaceChildren(...SPOTS.filter(s => s.metro).map(s => {
-  const b = document.createElement('button'), t = document.createElement('b'), e = document.createElement('em'), here = zone(P.x) === s.metro, ok = true;
-  t.textContent = s.metro; e.textContent = here ? 'Tu es ici' : ARRETS[s.metro] || 'Y aller'; b.className = 'item' + (here ? ' on' : ok ? '' : ' no'); b.append(t, e);
-  b.onclick = () => { if (here || !ok) return; close(); loadAds(); RIDE = { s, t: 0, x: 0, k: Math.random() * 16 | 0 }; mode = 'ride'; $('play').hidden = true; tone(660, 660, .25, 'sine', .1); tone(520, 520, .4, 'sine', .1, .25); }; return b;
-}));
+// Les tickets : un prix unique, plus petit que celui du taxi. t : temps depuis le passage dans la machine, qui fait un trou en forme de cœur
+const TICKET = { metro: 1, tube: 2 };
+const billet = (x, y, k, tube, t = -1) => {
+  const f = tube ? '#e2607a' : '#0f7a82', p = TICKET[tube ? 'tube' : 'metro']; c.save(); c.translate(x, y); c.scale(k, k); c.rotate(-.04);
+  po(f, -120, -40, -112, -72, -84, -44); po(f, -62, -44, -34, -72, -26, -40); rr(-130, -48, 260, 100, 16, f); rr(-122, -40, 244, 84, 11, '#fff4e6');
+  for (let i = 0; i < 7; i++) ci(62, -32 + i * 11.500, 2.400, f); c.save(); c.translate(-82, 24); c.scale(.66, .66); head(S.coat, 'happy', S.wear); c.restore();
+  label('TICKET', 8, -8, 25, f, 92); label(tube ? 'Tubes du ciel' : 'Métro', 8, 18, 16, '#3a1d3f', 92); label(String(p), 92, 10, 36, f); label(p > 1 ? 'poissons' : 'poisson', 92, 30, 13, '#3a1d3f', 54);
+  if (t > .7) { heart(8, 32, 9, '#3a1d3f'); if (t < 1.200) for (let i = 0; i < 6; i++) ci(8 + Math.cos(i * TAU / 6) * (t - .7) * 90, 32 + Math.sin(i * TAU / 6) * (t - .7) * 90, 4, '#ffc83d'); }
+  c.restore();
+};
+const billetPic = tube => inCanvas(600, 280, () => billet(300, 150, 2, tube), 'billet');
+const composte = () => { tone(880, 880, .07, 'square', .05, .7); tone(1320, 1320, .12, 'square', .05, .8); };
+const sansTicket = p => [el('p', 'ask', `Un ticket coûte ${eur(p)}, et il te reste ${eur(S.cash)}.`), btn('cta', 'Gagner des poissons : les boulots', () => { close(); open('phone'); app('jobs'); }), btn('soft', 'Continuer à pied', close)];
+const drawMetro = () => {
+  const p = TICKET.metro, riche = S.cash >= p; $('mTick').replaceChildren(billetPic(0), ...(riche ? [el('p', 'petit', `Un ticket, ${eur(p)}, et tu vas où tu veux. Tu as ${eur(S.cash)}. Choisis ta station.`)] : sansTicket(p))); if (!riche) return $('mStops').replaceChildren();
+  $('mStops').replaceChildren(...SPOTS.filter(s => s.metro).map(s => {
+    const b = document.createElement('button'), t = document.createElement('b'), e = document.createElement('em'), here = zone(P.x) === s.metro;
+    t.textContent = s.metro; e.textContent = here ? 'Tu es ici' : ARRETS[s.metro] || 'Y aller'; b.className = 'item' + (here ? ' on' : ''); b.append(t, e);
+    b.onclick = () => { if (here || !pay(p)) return; close(); save(); composte(); loadAds(); RIDE = { s, t: 0, x: 0, k: Math.random() * 16 | 0 }; mode = 'ride'; $('play').hidden = true; tone(660, 660, .25, 'sine', .1); tone(520, 520, .4, 'sine', .1, .25); }; return b;
+  }));
+};
 
 const arrive = () => { const s = RIDE.s; RIDE = null; if (KIT && KIT.f) KIT.x = s.x - 60; P.x = camX = s.x; P.y = 0; P.vx = 0; P.at = GROUND; FANS.forEach((f, i) => f.x = s.x - 90 - i * 44); mode = 'play'; $('play').hidden = false; keys = {}; tone(520, 780, .3, 'sine', .1); };
 /* ───────── Surprises dans la ville ───────── */
@@ -2332,13 +2349,14 @@ const taxi = l => {
 const prixTaxi = l => { const r = roomAt(l.x), d = Math.abs((r ? r.door : l.x) - (ROOM ? ROOM.door : P.x)); return d < 500 ? 0 : clamp(Math.round(1 + d / 5000), 2, 10); }, txtTaxi = l => { const p = prixTaxi(l); return p ? `Y aller en taxi : ${eur(p)}` : 'Y aller'; };
 const lieuCard = l => { const d = el('div', 'lieu taxi'), a = el('div'), t = el('span'); t.append(el('b', '', l.n), el('p', '', l.d)); a.append(lieuPic(l), t); d.append(a, btn('cta', txtTaxi(l), () => rouler(l))); return d; };
 // À la première partie après une mise à jour, on montre ce qui a changé
-const NEWS = 15;
+const NEWS = 16;
 const news = () => {
   if (S.news === NEWS || mode !== 'play') return; if (!S.neuf) { S.news = NEWS; return; }
   sheet('Quoi de neuf ?', b => { b.append(el('p', 'petit', 'Touche un bouton, le taxi t\'y emmène tout de suite. Après, retrouve tous les lieux avec le bouton Plan, en haut.')); for (const l of NEUF()) b.append(l.f ? (() => { const d = el('div', 'lieu taxi'), t = el('span'); t.append(el('b', '', l.n), el('p', '', l.d)); d.append(t, btn('cta', l.b, l.f)); return d; })() : lieuCard(l)); b.append(btn('soft', 'Continuer ma partie', close)); });
   S.news = NEWS; save();
 };
 const NEUF = () => [
+  { n: 'Un ticket pour voyager', d: `Le métro coûte ${eur(TICKET.metro)}, les tubes du ciel ${eur(TICKET.tube)}. Un ticket t'emmène où tu veux, même très loin.`, b: 'Trouver une station', f: () => { close(); versMetro(); } },
   { n: 'Ma propre boutique', d: 'Dans ta maison, avec sa vitrine et sa porte côté rue. Choisis ce que tu vends, passe des commandes, sers tes clients.', b: 'Voir ma boutique', f: () => { close(); S.bout ? gererB() : taxi({ n: 'Ma maison', x: monB() - 40 }); } },
   LIEUX.find(l => l.n === 'Supermarché des Saisons'), LIEUX.find(l => l.n === 'Le marché'), LIEUX.find(l => l.n === 'Autotamponneuses'),
   { n: 'Douze boulots, douze jeux', d: 'Tenir la caisse, trier, livrer, servir, empiler, laver, peindre, conduire un taxi : aucun ne se joue pareil.', b: 'Voir les boulots', f: () => { close(); open('phone'); app('jobs'); } },
@@ -2348,7 +2366,7 @@ const NEUF = () => [
   LIEUX.find(l => l.n === 'Village des Petits'),
   { n: 'Miaou Direct', d: 'L\'appli de l\'école : notes, mots du prof, emploi du temps, photos de classe, vacances. La maîtresse prévient la veille et t\'appelle le matin pour chaque événement.', b: 'Ouvrir Miaou Direct', f: () => { close(); open('phone'); app('ecole'); } },
   { n: 'L\'amour, plus simple', d: 'Filles, garçons ou les deux. Parle d\'amour à quelqu\'un de la rue, demande un vrai joueur en mariage, vivez ensemble en un bouton, ou séparez-vous.', b: 'Ouvrir Cœurs', f: () => { close(); open('phone'); app('coeur'); } },
-  { n: 'Le taxi se paye', d: 'Plus c\'est loin, plus c\'est cher. Ton amoureux et ton invité montent avec toi. Les tubes et le métro restent gratuits.', b: 'Appeler un taxi', f: () => { close(); heler(); } },
+  { n: 'Le taxi se paye', d: 'Plus c\'est loin, plus c\'est cher. Ton amoureux et ton invité montent avec toi. Le métro et les tubes coûtent moins cher.', b: 'Appeler un taxi', f: () => { close(); heler(); } },
   ...(S.kids.length ? [{ n: 'Les activités se jouent', d: 'Surf, cirque, peinture, foot : tu joues avec ton chaton, et il gagne des médailles. À l\'école, il y a aussi une kermesse et la marelle à la récré.', b: 'Choisir une activité', f: () => { close(); listeActi(S.kids[0]); } }] : []),
   { n: 'Ton animal apprend des tours', d: 'Donner la patte, sauter, danser. Donne-lui un bain, puis inscris-le au concours des animaux.', b: 'Mes animaux', f: () => { close(); open('phone'); app('pets'); } },
   { n: 'Défends ta loi', d: 'Vote ou propose une loi, puis parles-en aux chats dans la rue pour gagner des voix. Au palais, Mimi peut t\'aider une fois par jour.', b: 'Voir les lois', f: () => { close(); open('phone'); app('lois'); } },
@@ -3253,7 +3271,8 @@ const prendreTaxi = () => sheet('Taxi Miaou', b => {
   for (const l of LIEUX) if (l.n !== 'Mon carton' && !ECOLES.some(e => vu.includes(e.id) && e.n === l.n)) aj(l.n, l, () => rouler(l)); b.append(q);
 });
 // Le trajet : la ville défile derrière la vitre
-const aPied = (l, px) => sheet('Taxi Miaou', b => { const x = (roomAt(l.x) || { door: l.x }).door; b.append(el('p', 'ask', `La course coûte ${eur(px)}, et il te reste ${eur(S.cash)}.`), btn('cta', 'Y aller à pied, avec la flèche', () => { close(); guide(l.n, x); }), btn('soft2', 'Prendre les tubes, c\'est gratuit', () => { close(); gareSheet(); }), btn('soft', 'Gagner des poissons : les boulots', () => { close(); open('phone'); app('jobs'); })); });
+const pres = l => l.slice().sort((a, b) => Math.abs(a - (ROOM ? ROOM.door : P.x)) - Math.abs(b - (ROOM ? ROOM.door : P.x)))[0], versMetro = () => guide('Station de métro', pres(ZONES.map(z => z.x))), versTubes = () => guide('Gare des tubes', pres(GARES));
+const aPied = (l, px) => sheet('Taxi Miaou', b => { const x = (roomAt(l.x) || { door: l.x }).door; b.append(el('p', 'ask', `La course coûte ${eur(px)}, et il te reste ${eur(S.cash)}.`), btn('cta', 'Y aller à pied, avec la flèche', () => { close(); guide(l.n, x); }), ...(S.cash >= TICKET.metro ? [btn('soft2', `Aller au métro, ticket à ${eur(TICKET.metro)}`, () => { close(); versMetro(); })] : []), ...(S.cash >= TICKET.tube ? [btn('soft2', `Aller aux tubes, ticket à ${eur(TICKET.tube)}`, () => { close(); versTubes(); })] : []), btn('soft', 'Gagner des poissons : les boulots', () => { close(); open('phone'); app('jobs'); })); });
 const rouler = l => {
   if (REC) return toast('Termine ta vidéo d\'abord'); const px = prixTaxi(l); if (px && S.cash < px) return aPied(l, px); if (px) { S.cash -= px; hud(); snd.cash(); toast(`Course en taxi : ${eur(px)}`); } did('taxi'); const r = roomAt(l.x), x1 = r ? r.door : l.x, deRoom = ROOM; close(); giveBack(); P.car = false; P.act = null; if (deRoom) goTo(deRoom.door); const x0 = P.x, d = Math.abs(x1 - x0); if (d < 500) return taxi(l);
   S.way = null; P.traj = { l, x0, x1, t: 0, d: clamp(1.500 + d / 14000, 1.700, 4.200), k: pick(['gris', 'noir', 'roux', 'creme', 'dalm']) }; P.dir = x1 > x0 ? 1 : -1; keys = {}; HELE = null; $('play').classList.add('trajet'); tone(140, 260, .7, 'sawtooth', .03);
@@ -4208,7 +4227,7 @@ const drawTubes = (vis, L, R, T, moi) => {
   for (const g of GARES) if (vis(g - 120, 240)) { tubeV(g, -96, T); const k = (T * .35 + g) % 1; colisD(g, lerp(tuY(g), -84, k), g % 6); rr(g - 62, -92, 124, 92, 16, '#4fa3c7'); rr(g - 52, -84, 104, 40, 10, '#dff4fb'); ci(g, -40, 20, '#2a2235'); ci(g, -40, 14, '#6cc7d6'); po('#4fa3c7', g - 58, -84, g - 54, -118, g - 26, -90); po('#4fa3c7', g + 58, -84, g + 54, -118, g + 26, -90); label('TUBES', g, -58, 24, '#2f7f95'); }
   if (moi) { const x = COLX(); if (vis(x - 60, 120)) { tubeV(x, -104, T); for (const q of S.colis) if (S.clock < q.t) { const [px, py] = colPos(q); if (py >= TUY + 40) colisD(px, py, 1, 1); } rr(x - 74, -10, 148, 12, 5, '#f2a93b'); } }
 };
-SPOTS.push(...GARES.map(x => ({ id: 'gare', x, h: 0, t: 'Entrer dans les tubes', f: () => gareSheet(x) })));
+SPOTS.push(...GARES.map(x => ({ id: 'gare', x, h: 0, t: 'Entrer dans les tubes', f: () => REC ? toast('Termine ta vidéo d\'abord') : gareSheet(x) })));
 // Suivre son colis en direct
 const suivre = () => sheet('Mon colis dans les tubes', b => {
   const q0 = S.colis.filter(q => S.clock < q.t).sort((a, b) => a.t - b.t)[0]; if (!q0) return b.append(el('p', 'ask', 'Tes colis sont arrivés !'), btn('cta', 'Aller les ouvrir', () => taxi({ n: 'Mon carton', x: COLX() - 20 })));
@@ -4216,10 +4235,12 @@ const suivre = () => sheet('Mon colis dans les tubes', b => {
   BOXPLAY = () => { const dt = Math.min(.1, T - d); d = T; S.colis.forEach(q => { if (S.clock < q.t) q.t -= dt; }); const r = q0.t - S.clock, [x, y] = colPos(q0), was = c; render(v.getContext('2d'), 480, 340, x, r > 3 ? -215 : Math.max(y, -150) - 30, .78, T, { me: 1 }); c = was; t.textContent = r > 3 ? `Il file dans les tubes. Arrivée dans ${Math.ceil(r)} secondes, ${zone(clamp(x, WMIN, WORLD))}` : r > 0 ? 'Il descend chez toi…' : 'Plop ! Il est devant ta porte.'; if (r <= 0) a.hidden = false; }; BOXPLAY();
 });
 // Voyager soi-même dans les tubes
+let BILTUB = 0; // ticket déjà payé : il reste valable si on ferme la fenêtre avant l'arrivée
 const gareSheet = x => sheet('Gare des tubes', b => {
-  b.append(el('p', 'petit', 'Glisse-toi dans une capsule : tu voles au-dessus de la ville, au milieu des colis. C\'est gratuit.'));
-  for (const g of GARES) if (g !== x) b.append(btn('soft', zone(g), () => { close(); P.car = false; sheet('Dans le tube', b => { const v = el('canvas', 'big'), t0 = T, q = el('p', 'ask'), dur = 7, a = btn('cta', 'Sortir ici', () => { close(); taxi({ n: zone(g), x: g + 90 }); moment('tube', 'Voyage dans les tubes', 2.500); }); v.width = 480; v.height = 340; a.hidden = true; b.append(v, q, a); did('tube'); tone(200, 900, .6, 'triangle', .08);
-    BOXPLAY = () => { const t = Math.min(dur, T - t0), k = t / dur, e = k * k * (3 - 2 * k), X = lerp(x, g, e), d = g > x ? 1 : -1, Y = t < .7 ? lerp(-60, tuY(X), t / .7) : t > dur - .7 ? lerp(-60, tuY(X), (dur - t) / .7) : tuY(X), was = c, cx = v.getContext('2d'); render(cx, 480, 340, X, Math.max(-320, Math.min(Y + 50, -150)), .8, T, {}); c = cx; c.save(); c.translate(240, 170 + (Y - Math.max(-320, Math.min(Y + 50, -150))) * .8); rr(-48, -28, 96, 58, 28, '#ffffff88'); c.scale(.72, .72); c.rotate(d * .12 * Math.sin(t * 5)); head(S.coat, 'happy', S.wear); c.restore(); c = was; q.textContent = t < dur ? `Wouuuush ! ${zone(clamp(X, WMIN, WORLD))}` : `Arrivée : ${zone(g)}`; if (t >= dur) a.hidden = false; }; BOXPLAY(); }); }));
+  const p = TICKET.tube; b.append(billetPic(1)); if (!BILTUB && S.cash < p) return b.append(...sansTicket(p));
+  b.append(el('p', 'petit', 'Glisse-toi dans une capsule : tu voles au-dessus de la ville, au milieu des colis. ' + (BILTUB ? 'Ton ticket est encore valable.' : `Un ticket, ${eur(p)}, et tu vas où tu veux. Tu as ${eur(S.cash)}.`)));
+  for (const g of GARES) if (g !== x) b.append(btn('soft', zone(g), () => { if (!BILTUB && !pay(p)) return; BILTUB = 1; close(); save(); composte(); P.car = false; sheet('Dans le tube', b => { const v = el('canvas', 'big'), t0 = T, q = el('p', 'ask'), dur = 7, a = btn('cta', 'Sortir ici', () => { BILTUB = 0; close(); taxi({ n: zone(g), x: g + 90 }); moment('tube', 'Voyage dans les tubes', 2.500); }); v.width = 480; v.height = 340; a.hidden = true; b.append(v, q, a); did('tube'); tone(200, 900, .6, 'triangle', .08);
+    BOXPLAY = () => { const t = Math.min(dur, T - t0), k = t / dur, e = k * k * (3 - 2 * k), X = lerp(x, g, e), d = g > x ? 1 : -1, Y = t < .7 ? lerp(-60, tuY(X), t / .7) : t > dur - .7 ? lerp(-60, tuY(X), (dur - t) / .7) : tuY(X), was = c, cx = v.getContext('2d'); render(cx, 480, 340, X, Math.max(-320, Math.min(Y + 50, -150)), .8, T, {}); c = cx; c.save(); c.translate(240, 170 + (Y - Math.max(-320, Math.min(Y + 50, -150))) * .8); rr(-48, -28, 96, 58, 28, '#ffffff88'); c.scale(.72, .72); c.rotate(d * .12 * Math.sin(t * 5)); head(S.coat, 'happy', S.wear); c.restore(); if (t < 2.600) billet(240, 280 + Math.max(0, .3 - t) * 500 + Math.max(0, t - 2.300) * 600, .8, 1, t); c = was; q.textContent = t < dur ? `Wouuuush ! ${zone(clamp(X, WMIN, WORLD))}` : `Arrivée : ${zone(g)}`; if (t >= dur) a.hidden = false; }; BOXPLAY(); }); }));
 });
 /* ───────── Vivre à deux : il s'occupe des chatons, invite au restaurant, fait des fêtes ───────── */
 const vit = () => !!(S.love && (S.love.st > 2 || S.love.ens));
