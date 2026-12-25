@@ -1568,7 +1568,7 @@ const render = (ctx, W, H, camx, camy, z, T, o = {}) => {
   if (EV && EV.k === 'star') { ci(EV.x, 2, 60 + Math.sin(T * 4) * 5, '#ffc83d66', 12); cat(EV.x, 0, { coat: EV.coat, shirt: EV.wear ? '' : '#8c3fa8', wear: EV.wear || { head: 'couronne', face: 'soleil', neck: 'or' }, t: T, wave: 1, dir: P.x > EV.x ? 1 : -1, s: 1.300 }); if (o.ui) say(EV.x, -156, EV.n); }
   if (EV && EV.k === 'ruee') for (let i = 0; i < 5; i++) { const x = EV.x - EV.d * i * 38; if (vis(x, 1)) { cat(x, 0, { coat: CK[(i + EV.wave) % 5], shirt: SHIRT[(i * 2 + EV.wave) % 6], dir: EV.d, run: 1, ph: T * 15 + i, t: T + i, ex: 'meow', wave: i % 2, st: i % 2 ? '' : 'film', s: .82 }); if (i % 2 === 0) { const y = -100 - Math.abs(Math.sin(T * 5 + i)) * 14; ci(x - 4, y, 5, '#ff6b57'); ci(x + 4, y, 5, '#ff6b57'); po('#ff6b57', x - 9, y + 2, x + 9, y + 2, x, y + 12); } if (i === 0 && o.ui) say(x, -122, 'Une photo ! Une photo !'); } }
   if (EV && EV.k === 'parade') for (let i = 0; i < 8; i++) { const x = EV.x - i * 74 * EV.d; if (vis(x, 1)) { cat(x, 0, { coat: CK[i % 5], shirt: SHIRT[i % 6], st: 'dance', t: T + i * .15, dir: EV.d, wear: { head: i ? '' : 'couronne', hair: i ? ['crete', 'couettes', 'boucles', 'banane'][i % 4] : '' }, s: .95 }); if (i % 2) { ci(x + 34, -128, 13, SHIRT[(i + 2) % 6], 16); li('#ffffffaa', 1.500, x + 34, -112, x + 24, -60); } } }
-  if (SHOW && vis(SHOW.x - 420, 840)) drawShow(o.ui); if (R && R.id === 'pala') mimiBox(T, o.ui);
+  if (feteIci() && vis(SHOW.x - 420, 840)) drawShow(o.ui); if (R && R.id === 'pala') mimiBox(T, o.ui);
   if (!R) drawJobsStreet(vis);
   if (!R && Rr > 0) drawTubes(vis, Math.max(40, L), Rr, T, o.me);
   if (S.rdv && S.rdv.on && vis(S.rdv.x - 60, 120)) star(S.rdv.x, -S.rdv.h, S.rdv.i, o.ui, { wave: 1, dir: P.x > S.rdv.x ? 1 : -1 });
@@ -1910,7 +1910,7 @@ const shoot = () => {
   const id = v ? v.id : 'rue' + (P.x / 700 | 0), f = freshness(id); s *= f; if (f > 1) why.push('Première fois ×1,3'); else if (f < .8) why.push('Déjà vu ' + x1(f));
   S.last[id] = S.clock; S.selfies++;
   if (loiE('calin')) { s *= 1.200; why.push('Journée des câlins ×1,2'); }
-  const m = mate(); if (m) { s *= 2; why.push('Avec ' + m.n + ' ×2'); if (SHOW && Math.abs(SHOW.x - P.x) < 330) did('gala'); }
+  const m = mate(); if (m) { s *= 2; why.push('Avec ' + m.n + ' ×2'); if (feteIci() && Math.abs(SHOW.x - P.x) < 330) did('gala'); }
   did('selfie', { v: v && v.id, pose, q }); did('post');
   const cv = document.createElement('canvas'); cv.width = 480; cv.height = 600; photo(cv.getContext('2d')); poseFiltre(cv.getContext('2d'), 480, 600, S.filtre, T); s *= bonusFiltre(S.filtre, why);
   $('view').hidden = true; publish('photo', s, why, [cv], v ? v.c : pick(['Balade du jour.', 'Bonne tête, non ?', 'Au naturel.', 'Petit coucou de ' + zone(P.x) + '.']), small(cv));
@@ -2190,6 +2190,9 @@ const pickUp = () => {
 let ROOM, BEFORE = {}, FADE = 0, TALK = null, BUD = null, SHOW = null, nextShow = 25;
 const isTry = () => !!(ROOM && ROOM.shop), sum = l => l.reduce((a, i) => a + i.p, 0);
 const unpaid = () => ITEMS.filter(i => wearable(i) && S.wear[i.k] === i.id && !S.own.includes(i.id));
+// Une fête donnée dans ma maison ne se voit pas quand je suis dans celle d'un autre joueur (les deux occupent la même place)
+const chezAutre = x => !!HOTE && x >= HX && x < HX + 7800, feteIci = () => SHOW && !chezAutre(SHOW.x) ? SHOW : null;
+const chezMoi = f => { const h = HOTE; HOTE = null; tailleMaison(); try { return f(); } finally { HOTE = h; tailleMaison(); } }; // dessiner ma maison même en visite
 const giveBack = () => { const l = unpaid(); for (const i of l) S.wear[i.k] = S.own.includes(BEFORE[i.k]) ? BEFORE[i.k] : ''; return l.length; };
 const goTo = x => { P.x = camX = x; P.y = 0; P.vx = P.vy = 0; P.on = true; P.at = GROUND; HINT = null; ROOM = roomAt(x); if (!ROOM || ROOM.id !== 'home') HOTE = null; tailleMaison(); FADE = .5; FANS.forEach((f, i) => f.x = x - 60 - i * 30); if (BUD) { BUD.x = x - 50; BUD.y = 0; } MARI.x = x - 60; MARI.y = 0; if (KIT && KIT.f) KIT.x = x - 60; };
 const enter = r => {
@@ -2204,7 +2207,7 @@ const buyWorn = () => {
 const tryItem = id => { const i = ITEMS.find(q => q.id === id), on = S.wear[i.k] !== id; S.wear[i.k] = on ? id : ''; tone(500, on ? 900 : 400, .12, 'triangle', .08); puff(P.x, P.y - 70, 'd', 10, ['#ffc83d', '#fff', '#ff8fb0']); if (on) { did('essai'); toast(i.n + (S.own.includes(id) ? '' : ' : essai gratuit')); } };
 
 /* ───────── Où aller : flèche, évènements, rendez-vous ───────── */
-const aim = t => { const r = roomAt(t.x); return r === ROOM ? t : ROOM ? { x: ROOM.x + 90, h: 0 } : { x: r.door, h: 0 }; };
+const aim = t => { const r = roomAt(t.x); return r === ROOM && !chezAutre(t.x) ? t : ROOM ? { x: ROOM.x + 90, h: 0 } : { x: r.door, h: 0 }; };
 const night = () => S.tod > .72 && S.tod < .94;
 const FETES = [
   { n: 'Défilé de mode', x: 18530 }, { n: 'Avant-première', x: 13230 }, { n: 'Grand concert', x: 13845 }, { n: 'Vernissage', x: rm('expo').x + 1230 },
@@ -2212,7 +2215,7 @@ const FETES = [
 ];
 const guide = (n, x, h = 0) => { S.way = { n, x, h }; hud(); toast('La flèche te guide'); };
 const shows = dt => {
-  if (SHOW) { if (Math.abs(SHOW.x - P.x) < 320) { moment('fete' + SHOW.n, nomF(SHOW), 2.600); if (!SHOW.in) { SHOW.in = 1; const f = 10 + Math.round(RAC() * .02); S.fans += f; toast(`${nomF(SHOW)} : +${nf(f)} amis. Selfie ×2\u00a0!`); snd.star(); hud(); } } if ((SHOW.t -= dt) <= 0) { finFete(); SHOW = null; nextShow = 40; } return; }
+  if (SHOW) { if (feteIci() && Math.abs(SHOW.x - P.x) < 320) { moment('fete' + SHOW.n, nomF(SHOW), 2.600); if (!SHOW.in) { SHOW.in = 1; const f = 10 + Math.round(RAC() * .02); S.fans += f; toast(`${nomF(SHOW)} : +${nf(f)} amis. Selfie ×2\u00a0!`); snd.star(); hud(); } } if ((SHOW.t -= dt) <= 0) { finFete(); SHOW = null; nextShow = 40; } return; }
   while (FQ.length < 4) FQ.push(nouvelleF()); if (REC || (nextShow -= dt) > 0) return;
   const f = FQ.shift(); shows.last = f.n; SHOW = { ...f, t: 170 }; const p = hote(0);
   WAITING.unshift({ n: p.n, k: p.coat, t: `t'invite : ${f.n}, ${zone(f.x)}. Touche pour y aller`, w: { n: f.n, x: f.x } }); nextNote = .3;
@@ -2231,12 +2234,12 @@ const meet = dt => {
     if (P.on) BUD.y = lerp(BUD.y, P.y, 1 - Math.exp(-dt * 7)); if (!REC && (BUD.t -= dt) <= 0) finBud();
   }
   if (TALK && (TALK.t -= dt) <= 0) TALK = null;
-  if (S.way && Math.abs(S.way.x - P.x) < 110 && Math.abs((S.way.h || 0) + P.y) < 90) { S.way = null; hud(); }
+  if (S.way && !chezAutre(S.way.x) && Math.abs(S.way.x - P.x) < 110 && Math.abs((S.way.h || 0) + P.y) < 90) { S.way = null; hud(); }
 };
 // La star assez proche pour être sur le selfie
 const mate = () => {
   if (BUD && Math.abs(BUD.x - P.x) < 260) return pal(BUD.i);
-  if (SHOW && Math.abs(SHOW.x - P.x) < 330) return hote(P.x < SHOW.x ? 0 : 1);
+  if (feteIci() && Math.abs(SHOW.x - P.x) < 330) return hote(P.x < SHOW.x ? 0 : 1);
   if (vit() && S.love.at === 'moi' && Math.abs(MARI.x - P.x) < 260) return amo(S.love.i);
   if (ROOM && ROOM.id === 'pala' && Math.abs(MIMI - P.x) < 230) return pal(0);
   if (EV && EV.k === 'star' && Math.abs(EV.x - P.x) < 230) return { coat: EV.coat, wear: EV.wear || {}, n: EV.n };
@@ -2324,7 +2327,7 @@ const LIEUX = [
 const lieuPic = l => { if (!l.v) { const v = l.v = el('canvas'), was = c, d = S.tod, m = S.meteo; v.width = 260; v.height = 170; S.tod = .15; S.meteo = 'soleil'; render(v.getContext('2d'), 260, 170, l.c || l.x, l.y || -(170 / (l.z || .32)) * .34, l.z || .32, 0, { still: 1 }); S.tod = d; S.meteo = m; c = was; } const v = el('canvas'); v.width = 260; v.height = 170; v.getContext('2d').drawImage(l.v, 0, 0); return v; };
 // Le taxi dépose le chat devant la porte, sans attendre
 const taxi = l => {
-  if (REC) return toast('Termine ta vidéo d\'abord'); close(); giveBack(); P.car = false; P.act = null; S.way = null; goTo(l.x); P.dir = 1; FADE = .8; tone(330, 330, .12, 'square', .05); tone(415, 415, .2, 'square', .05, .15); toast(`Taxi Miaou : ${l.n}`); hud(); save();
+  if (REC) return toast('Termine ta vidéo d\'abord'); close(); giveBack(); P.car = false; P.act = null; S.way = null; HOTE = null; goTo(l.x); P.dir = 1; FADE = .8; tone(330, 330, .12, 'square', .05); tone(415, 415, .2, 'square', .05, .15); toast(`Taxi Miaou : ${l.n}`); hud(); save();
 };
 const prixTaxi = l => { const r = roomAt(l.x), d = Math.abs((r ? r.door : l.x) - (ROOM ? ROOM.door : P.x)); return d < 500 ? 0 : clamp(Math.round(1 + d / 5000), 2, 10); }, txtTaxi = l => { const p = prixTaxi(l); return p ? `Y aller en taxi : ${eur(p)}` : 'Y aller'; };
 const lieuCard = l => { const d = el('div', 'lieu taxi'), a = el('div'), t = el('span'); t.append(el('b', '', l.n), el('p', '', l.d)); a.append(lieuPic(l), t); d.append(a, btn('cta', txtTaxi(l), () => rouler(l))); return d; };
@@ -2483,7 +2486,7 @@ const decoShop = () => sheet('Mon carton', b => {
   purse(b); b.append(el('b', 'cname', 'Agrandir'), el('p', 'petit', 'Plus ton carton est beau, plus tes publications rapportent d\'amis.')); const h = el('div', 'items'); h.innerHTML = ITEMS.filter(i => i.k === 'house').map(i => item(i)).join(''); b.append(h); wireItems(h, decoShop);
   b.append(el('b', 'cname', 'Décorer')); const g = el('div', 'items'); b.append(g); for (const [id, n, p] of DECO) { const o = has(id), x = el('button', 'item' + (o ? ' on' : S.cash < p ? ' no' : '')); x.append(decoPic(id), el('b', '', n), el('em', '', o ? 'Installé' : eur(p))); x.onclick = () => { if (!o && pay(p)) { S.own.push(id); did('deco'); save(); decoShop(); } }; g.append(x); }
 });
-const decoPic = id => { const [x, y, z] = { d_plante: [240, -70, .8], d_tele: [780, -110, .62], d_tobo: [4310, -110, .55], d_boule: [900, -400, .8], d_piano: [1010, -80, .7], d_jacu: [5420, -50, .55], d_glit: [7060, -170, .4], d_gbar: [7520, -80, .7] }[id], own = S.own; S.own = [...own, id]; const v = el('canvas'), was = c; v.width = 240; v.height = 160; render(v.getContext('2d'), 240, 160, HX + x, y, z, 1, { still: 1 }); c = was; S.own = own; return v; };
+const decoPic = id => { const [x, y, z] = { d_plante: [240, -70, .8], d_tele: [780, -110, .62], d_tobo: [4310, -110, .55], d_boule: [900, -400, .8], d_piano: [1010, -80, .7], d_jacu: [5420, -50, .55], d_glit: [7060, -170, .4], d_gbar: [7520, -80, .7] }[id], own = S.own; S.own = [...own, id]; const v = el('canvas'), was = c; v.width = 240; v.height = 160; chezMoi(() => render(v.getContext('2d'), 240, 160, HX + x, y, z, 1, { still: 1 })); c = was; S.own = own; return v; };
 const dressing = () => sheet('Mon dressing', b => { for (const g of ['Tenue', 'Coupe', 'Accessoires']) { const l = ITEMS.filter(i => i.g === g && has(i.id)); if (!l.length) continue; const d = el('div', 'items'); d.innerHTML = l.map(i => item(i)).join(''); b.append(el('b', 'cname', g), d); wireItems(d, () => { const y = $('box').firstElementChild.scrollTop; dressing(); $('box').firstElementChild.scrollTop = y; }); } });
 
 /* ───────── La vraie vie : manger, dormir, payer ses factures ───────── */
@@ -2712,7 +2715,7 @@ const drawEcole = () => {
 };
 /* ───────── Tablettes et téléphones des chatons, contrôle parental ───────── */
 const ECRAN = [[8, 'A joué à Attrape-sardines'], [12, 'A regardé les vidéos de Félix la Vocalise'], [5, 'A envoyé quatorze smileys à @'], [10, 'A joué à Mémo-chats avec @'], [6, 'A cherché : pourquoi les chats ronronnent'], [15, 'A regardé un dessin animé : Souris Party'], [7, 'A appelé @ en visio'], [9, 'A fait un quiz : quel poisson es-tu ?'], [6, 'A cherché : comment devenir star comme ma famille'], [11, 'A écouté une berceuse trois fois']];
-const kidShot = k => { const id = eco(k.ec).id, [x, y, z] = k.at === 'ecole' ? [rm(id).x + 3400, -120, .5] : k.at === 'maison' ? [HX + 4000, -130, .5] : [P.x + 60, P.y - 130, .5], v = el('canvas'), was = c, ami = CLASSE[id][Math.random() * 5 | 0]; v.width = 240; v.height = 240; render(v.getContext('2d'), 240, 240, x, y, z, T, { still: 1 }); c = v.getContext('2d'); const duo = k.at === 'ecole' || Math.random() < .3, q = (a, b, s, o, ex) => { c.save(); c.translate(a, b); c.scale(s, s); ci(0, 50, 26, COATS[o.coat].a, 36); if (o.top) { c.save(); c.translate(0, 96); c.scale(1.600, 1.600); outfit(o.top); c.restore(); } head(o.coat, ex, { head: o.head }); c.restore(); }; if (duo) q(178, 176, 1.500, { coat: ami[1], top: ami[2] }, 'happy'); q(duo ? 84 : 120, 168, 1.900, k, pick(['happy', 'wink', 'duck', 'meow'])); c = was; k.pics.unshift({ i: v.toDataURL('image/jpeg', .6), t: duo ? `Selfie avec ${ami[0]}` : { ecole: 'Moi à la récré', maison: 'Ma chambre', moi: 'En balade' }[k.at] || 'Selfie' }); k.pics.length = Math.min(k.pics.length, 6); };
+const kidShot = k => { const id = eco(k.ec).id, [x, y, z] = k.at === 'ecole' ? [rm(id).x + 3400, -120, .5] : k.at === 'maison' ? [HX + 4000, -130, .5] : [P.x + 60, P.y - 130, .5], v = el('canvas'), was = c, ami = CLASSE[id][Math.random() * 5 | 0]; v.width = 240; v.height = 240; (k.at === 'maison' ? chezMoi : f => f())(() => render(v.getContext('2d'), 240, 240, x, y, z, T, { still: 1 })); c = v.getContext('2d'); const duo = k.at === 'ecole' || Math.random() < .3, q = (a, b, s, o, ex) => { c.save(); c.translate(a, b); c.scale(s, s); ci(0, 50, 26, COATS[o.coat].a, 36); if (o.top) { c.save(); c.translate(0, 96); c.scale(1.600, 1.600); outfit(o.top); c.restore(); } head(o.coat, ex, { head: o.head }); c.restore(); }; if (duo) q(178, 176, 1.500, { coat: ami[1], top: ami[2] }, 'happy'); q(duo ? 84 : 120, 168, 1.900, k, pick(['happy', 'wink', 'duck', 'meow'])); c = was; k.pics.unshift({ i: v.toDataURL('image/jpeg', .6), t: duo ? `Selfie avec ${ami[0]}` : { ecole: 'Moi à la récré', maison: 'Ma chambre', moi: 'En balade' }[k.at] || 'Selfie' }); k.pics.length = Math.min(k.pics.length, 6); };
 let nextEcran = 14;
 const ecranStep = dt => {
   if ((nextEcran -= dt) > 0 || REC) return; nextEcran = 16 + Math.random() * 14; { const q = S.kids.filter(k => k.at !== 'copain' && k.at !== 'papa' && (!k.tab || sansTab(k))); if (q.length && Math.random() < .5) { const k = pick(q); noter(k, (k.at === 'ecole' ? draw('calmec', CALMEC) : draw('calme', CALME)).replace('@', pick(CLASSE[eco(k.ec).id])[0])); k.j = Math.min(100, k.j + 4); if (k.at === 'ecole') k.sav += .03; } } const l = S.kids.filter(k => k.tab && !sansTab(k) && !(k.porte > S.clock) && k.at !== 'copain'); if (!l.length) return; const k = pick(l);
@@ -2879,7 +2882,7 @@ const gpStep = () => {
   if (g.on && S.clock >= g.t) { S.gp = null; const f = 8 + g.faits.length * 6 + Math.round(RAC() * .03); S.cop = S.cop.filter(v => !v.gp); amis(f); WAITING.unshift({ n: 'Toute la classe', k: l[1][4], t: `te dit merci pour ${F.fin} ! +${nf(f)} amis`, app: 'grp' }); nextNote = .3; S.gm.push({ e: g.e, n: l[2][3], t: 'Quel bon moment ! La prochaine fois, c\'est chez nous.' }); save(); }
 };
 const gpPos = i => FETEP[S.gp.q].x() + (i - 2) * 118;
-const drawGp = (vis, ui) => { const g = S.gp; if (!g || !g.on) return; CLASSE[g.e].forEach((p, i) => { const x = gpPos(i); if (!vis(x - 60, 120)) return; cat(x, 0, { coat: p[4], wear: p[5], t: T + i * 1.700, dir: P.x > x ? 1 : -1, ex: Math.sin(T * .7 + i * 2) > 0 ? 'happy' : '', wave: Math.sin(T * 1.300 + i * 2) > .7 }); if (FETEP[g.q].o === 'moi') { const q = Math.sin(T * 1.100 + i * 1.900); kidCat({ coat: p[1], top: p[2], head: '' }, x + 52 + q * 26, -Math.abs(Math.sin(T * 5 + i)) * 7, { run: 1, ph: T * 13, dir: Math.cos(T * 1.100 + i * 1.900) > 0 ? 1 : -1, ex: 'happy' }); } if (ui && (T * .22 + i * .37) % 1.850 < .34) say(x, -122, [['Quelle belle journée !', 'Merci de nous inviter !', 'Ton chaton est adorable.', 'On devrait faire ça plus souvent.', 'J\'ai apporté un gâteau !'], ['Tu fais comment, avec tes photos ?', 'Nos petits s\'entendent bien.', 'Quelqu\'un a vu mon écharpe ?', 'Je reprends du gâteau !', 'La maîtresse est gentille, non ?']][(T / 9 | 0) % 2][i]); }); };
+const drawGp = (vis, ui) => { const g = S.gp; if (!g || !g.on) return; CLASSE[g.e].forEach((p, i) => { const x = gpPos(i); if (chezAutre(x) || !vis(x - 60, 120)) return; cat(x, 0, { coat: p[4], wear: p[5], t: T + i * 1.700, dir: P.x > x ? 1 : -1, ex: Math.sin(T * .7 + i * 2) > 0 ? 'happy' : '', wave: Math.sin(T * 1.300 + i * 2) > .7 }); if (FETEP[g.q].o === 'moi') { const q = Math.sin(T * 1.100 + i * 1.900); kidCat({ coat: p[1], top: p[2], head: '' }, x + 52 + q * 26, -Math.abs(Math.sin(T * 5 + i)) * 7, { run: 1, ph: T * 13, dir: Math.cos(T * 1.100 + i * 1.900) > 0 ? 1 : -1, ex: 'happy' }); } if (ui && (T * .22 + i * .37) % 1.850 < .34) say(x, -122, [['Quelle belle journée !', 'Merci de nous inviter !', 'Ton chaton est adorable.', 'On devrait faire ça plus souvent.', 'J\'ai apporté un gâteau !'], ['Tu fais comment, avec tes photos ?', 'Nos petits s\'entendent bien.', 'Quelqu\'un a vu mon écharpe ?', 'Je reprends du gâteau !', 'La maîtresse est gentille, non ?']][(T / 9 | 0) % 2][i]); }); };
 const JEUXP = { gout: ['Servir le goûter : ', 5, 'Tout le monde se régale. Il reste même une part pour toi.'], cache: ['Jouer à cache-cache', 0, 'Les parents se cachent très mal : leurs queues dépassent !'], hist: ['Raconter ta vie de star', 0, '« Et tu as vraiment serré la patte de Mimi ? »'], photo: ['Faire une photo de groupe', 0, ''] };
 const parentsSheet = () => sheet(FETEP[S.gp.q].n, b => { const g = S.gp; purse(b); b.append(inCanvas(480, 200, () => { c.fillStyle = '#cfeaf7'; c.fillRect(0, 0, 480, 200); ci(240, 196, 250, '#8fd6e0', 18); CLASSE[g.e].forEach((p, i) => { cat(50 + i * 92, 176, { coat: p[4], wear: p[5], t: i, ex: 'happy', wave: i % 2, s: 1.050 }); kidCat({ coat: p[1], top: p[2] }, 88 + i * 92, 192, { ex: 'happy', s: .8 }); }); }, 'big'), el('p', 'ask', 'Toute la classe est là ! Vous faites quoi ?'));
   for (const k in JEUXP) { const [n, p, t] = JEUXP[k], fait = g.faits.includes(k); if (fait) { b.append(el('p', 'petit', `✓ ${n.replace(' : ', '')}`)); continue; } b.append(btn(k === 'photo' ? 'cta' : 'soft', n + (p ? eur(p) : ''), () => { if (!pay(p)) return; g.faits.push(k); S.kids.forEach(q => q.j = 100); if (k === 'photo') { close(); const cv = document.createElement('canvas'), was = c; cv.width = 480; cv.height = 600; c = cv.getContext('2d'); c.fillStyle = '#9fd8ea'; c.fillRect(0, 0, 480, 600); c.fillStyle = '#8cc46f'; c.fillRect(0, 430, 480, 170); for (let i = 0; i < 9; i++) flagP(i); CLASSE[g.e].forEach((p, i) => { cat(60 + i * 90, 470, { coat: p[4], wear: p[5], t: i, ex: 'happy', wave: i % 2, s: 1.500 }); kidCat({ coat: p[1], top: p[2] }, 60 + i * 90, 570, { ex: 'happy', s: 1.150, wave: 1 }); }); cat(240, 560, { coat: S.coat, wear: S.wear, t: 1, ex: 'happy', wave: 1, s: 2 }); c = was; return publish('photo', 3, ['Toute la classe ×3'], [cv], 'Avec toute la classe !', small(cv)); }
@@ -2951,7 +2954,7 @@ const homePlus = (X, T, ui) => {
   rr(X + 7330, -70, 64, 72, 6, '#a8734a'); ci(X + 7362, -104, 26, '#ffe39a', 28); li('#4a2b4f', 5, X + 7362, -78, X + 7362, -70); rr(X + 6780, -430, 150, 110, 6, '#8a5a34'); rr(X + 6788, -422, 134, 94, 3, '#ffe9b8'); label('Bienvenue', X + 6855, -380, 24, '#e2607a'); label('chez nous !', X + 6855, -350, 20, '#0f7a82');
   if (has('d_gbar')) { const q = X + 7520; rr(q - 70, -110, 140, 112, 10, '#e2607a'); rr(q - 80, -120, 160, 16, 6, '#fff4e6'); for (let i = 0; i < 4; i++) GOODS.lait(q - 52 + i * 34, -120, i); for (let i = 0; i < 9; i++) ci(q - 72 + i * 18, -126, 4, (i + (T * 4 | 0)) % 2 ? '#ffe39a' : '#ff8fb0'); } else label('Place pour un bar à lait', X + 7520, -130, 17, '#4a7a9a', 180);
   if (S.guest && S.guest.on) { const g = S.guest, w = Math.sin(T * .3), a = X + 7180 + w * 120; if (g.dort) { c.save(); c.translate(0, -34); star(x + 10, 0, g.i, ui, { st: 'nap' }); c.restore(); } else star(a, 0, g.i, ui && Math.abs(a - P.x) < 420, { run: Math.abs(Math.cos(T * .3)) > .3, ph: T * 7, dir: Math.cos(T * .3) > 0 ? 1 : -1 }); }
-  if (vit() && S.love.at === 'maison' && !trajet() && !(SHOW && SHOW.cit && SHOW.cit.includes(amoId(S.love.i)))) { const q = T * .16, a = X + (mais() > 1 ? 1350 : mais() ? 850 : 420) + Math.sin(q) * [90, 280, 420][Math.min(2, mais())], v = Math.cos(q), run = Math.abs(v) > .35, p = amo(S.love.i); chat(p, a, 0, { run, ph: T * 8, dir: v > 0 ? 1 : -1, ex: 'happy', s: 1.080 }); if (ui && Math.abs(a - P.x) < 420) say(a, -128, run ? p.n : ['Je t\'ai gardé une part de tarte.', 'La maison sent bon, non ?', 'Tu m\'as manqué !'][(T / 7 | 0) % 3]); MARIX = a; }
+  if (vit() && S.love.at === 'maison' && !trajet() && !(feteIci() && SHOW.cit && SHOW.cit.includes(amoId(S.love.i)))) { const q = T * .16, a = X + (mais() > 1 ? 1350 : mais() ? 850 : 420) + Math.sin(q) * [90, 280, 420][Math.min(2, mais())], v = Math.cos(q), run = Math.abs(v) > .35, p = amo(S.love.i); chat(p, a, 0, { run, ph: T * 8, dir: v > 0 ? 1 : -1, ex: 'happy', s: 1.080 }); if (ui && Math.abs(a - P.x) < 420) say(a, -128, run ? p.n : ['Je t\'ai gardé une part de tarte.', 'La maison sent bon, non ?', 'Tu m\'as manqué !'][(T / 7 | 0) % 3]); MARIX = a; }
 };
 let MARIX = 0;
 const coeurInside = (R, T, ui) => {
@@ -3243,7 +3246,7 @@ const heleStep = dt => { if (!HELE) return; const but = P.x - HELE.d * 120, e = 
 const prendreTaxi = () => sheet('Taxi Miaou', b => {
   const v = inCanvas(480, 170, () => { c.fillStyle = '#6cc7e0'; c.fillRect(0, 0, 480, 170); rr(0, 142, 480, 30, 0, '#8f84a5'); c.save(); c.translate(230, 146); c.scale(1.080, 1.080); taxiAuto('c1', 0, 'gris', S.coat); c.restore(); }, 'big'); b.append(v, el('p', 'ask', 'Où veux-tu aller ?'), el('p', 'petit', 'Touche une image : le taxi démarre tout de suite. On paye la course : plus c\'est loin, plus c\'est cher.')); purse(b);
   const q = el('div', 'lieux'), aj = (n, l, f) => { const z = btn('', undefined, f); z.append(lieuPic(l), el('span', '', n), el('em', 'pxt', prixTaxi(l) ? eur(prixTaxi(l)) : 'Tout près')); if (prixTaxi(l) > S.cash) z.classList.add('no'); q.append(z); }; const vu = [];
-  if (!(ROOM && ROOM.id === 'home')) aj('Chez moi', LIEUX.find(l => l.n === 'Mon carton'), () => rouler(LIEUX.find(l => l.n === 'Mon carton')));
+  if (HOTE || !(ROOM && ROOM.id === 'home')) aj('Chez moi', LIEUX.find(l => l.n === 'Mon carton'), () => rouler(LIEUX.find(l => l.n === 'Mon carton')));
   for (const k of S.kids) { const e = eco(k.ec); if (vu.includes(e.id)) continue; vu.push(e.id); const l = LIEUX.find(l => l.n === e.n); aj('L\'école de ' + S.kids.filter(q => eco(q.ec) === e).map(q => q.n).join(' et '), l, () => rouler({ ...l, x: ecx(k) })); }
   for (const f of CLAN) if (HOTE !== f) { const z = btn('', undefined, () => allerChez(f)); z.append(teteJ(f.coat, f.wear), el('span', '', 'Chez ' + f.name)); q.append(z); }
   if (S.rdv) aj('Mon rendez-vous', LIEUX[0].n && { ...LIEUX[2], x: S.rdv.x, c: S.rdv.x, v: null, z: 0 }, () => rouler({ n: S.rdv.n, x: S.rdv.x }));
@@ -4730,7 +4733,7 @@ const opKid = k => {
 const appelKid = (k, txt) => ({ i: kidId(k), txt, op: opKid(k) });
 const appelerKid = k => { if (mode !== 'phone') { close(); open('phone'); } ring(kidId(k)); CALL.rec = { txt: `Allô ? C'est ${k.n} !`, op: opKid(k) }; };
 // Une photo de l'endroit où il se trouve, avec lui devant
-const photoLieu = (k, w = 440, h = 200) => { const v = el('canvas', 'big'), was = c, x = k.at === 'moi' ? P.x : k.at === 'ecole' ? rm(eco(k.ec).id).x + 3300 : k.at === 'maison' ? HX + (S.mais > 3 ? 4000 : 420) : kidX(k); v.width = w; v.height = h; render(v.getContext('2d'), w, h, x, -110, .72, T, { still: 1 }); c = v.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); kidCat(k, w / 2, h - 18, { s: 1.200, ex: 'happy', wave: 1 }); c = was; return v; };
+const photoLieu = (k, w = 440, h = 200) => { const v = el('canvas', 'big'), was = c, x = k.at === 'moi' ? P.x : k.at === 'ecole' ? rm(eco(k.ec).id).x + 3300 : k.at === 'maison' ? HX + (S.mais > 3 ? 4000 : 420) : kidX(k); v.width = w; v.height = h; (k.at === 'maison' ? chezMoi : f => f())(() => render(v.getContext('2d'), w, h, x, -110, .72, T, { still: 1 })); c = v.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); kidCat(k, w / 2, h - 18, { s: 1.200, ex: 'happy', wave: 1 }); c = was; return v; };
 const loinDe = k => { const d = Math.abs(kidX(k) - (ROOM ? ROOM.door : P.x)); return k.at === 'moi' ? 'Juste à côté de toi' : d < 700 ? 'Tout près' : d < 5000 ? 'À quelques rues' : d < 20000 ? 'Assez loin, prends le métro ou un taxi' : 'À l\'autre bout de la ville'; };
 /* ───────── Miaou Direct : notes, mots du prof, emploi du temps, événements, vacances ───────── */
 // Un cycle de quatorze jours : dix jours de classe, puis quatre jours de vacances

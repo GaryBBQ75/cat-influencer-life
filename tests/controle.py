@@ -18,5 +18,15 @@ with sync_playwright() as p:
     g.click('#sauvX'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(2000)
     s = g.evaluate("JSON.parse(localStorage.getItem('chat-1'))")
     assert s['name'] == 'Minou' and s['cash'] >= 4321 and s['fans'] >= 777, 'ancienne partie abîmée'
+    # En visite chez un autre joueur, on ne retrouve ni sa propre fête ni sa propre maison
+    g.evaluate("() => { const d = JSON.parse(localStorage.getItem('chat-1')); d.name = 'Voisin'; d.mais = 1; localStorage.setItem('chat-1-2', JSON.stringify(d)); localStorage.setItem('chat-parties', '[\"chat-1-2\"]'); }")
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500); voisin = g.evaluate("localStorage.getItem('chat-1-2')")
+    fete = "() => { const x = jeu.rm('home').x + 660; jeu.setSHOW({ n: 'Ma fête', me: 1, x, t: 150, o: 'gateau', nb: 10, cit: [1, 5] }); %s; jeu.goTo(x - 60); }"
+    g.evaluate(fete % "jeu.enter(jeu.rm('home'))"); g.wait_for_timeout(700)
+    assert g.evaluate('jeu.SHOW.in') == 1, 'ma fête a disparu de ma maison'
+    for taille in (0, 1, 5):
+        g.evaluate(fete % f'jeu.CLAN[0].mais = {taille}; jeu.allerChez(jeu.CLAN[0])'); g.wait_for_timeout(700)
+        assert g.evaluate("jeu.HOTE.name") == 'Voisin' and not g.evaluate('jeu.SHOW.in'), 'ma fête me suit chez un autre joueur'
+    assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
     assert not erreurs, erreurs
 print('Tout va bien.')
