@@ -30,7 +30,8 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke
 #stats .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 #stats .big{font-size:21px;line-height:1.15;white-space:nowrap}
 #toRich{display:block}#stats small{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cash{color:var(--teal)}
+#cash{color:var(--teal)}#stats #cash.long{font-size:17px}
+#stats .row{position:relative}#moins{position:absolute;right:0;top:100%;z-index:1;background:var(--paper);padding:0 0 0 8px;color:#d3202b;font-size:15px;line-height:1.2;opacity:0;pointer-events:none}#moins.on{animation:moins 2.2s}@keyframes moins{0%,75%{opacity:1}100%{opacity:0}}
 .bar{height:8px;border-radius:9px;background:var(--tint);overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;background:var(--sun);border-radius:9px;transition:width .5s}
 #jauges{display:flex;align-items:center;gap:6px;width:100%;background:none;padding:7px 0 0;min-height:26px}#jauges svg{width:17px;height:17px;flex:none}#jauges span,.jauge span{flex:1;height:9px;border-radius:9px;background:var(--tint);overflow:hidden}#jauges i,.jauge i{display:block;height:100%;border-radius:9px;background:#ff8f3a}#jauges #jf{background:#5a7ad0}#jauges i.bas{background:#e2404f!important;animation:bat .6s infinite alternate}@keyframes bat{to{opacity:.4}}
@@ -199,7 +200,7 @@ body:not(.touch) .t{display:none}
 
 <div id="play" hidden>
   <div id="hud">
-    <div id="stats"><div class="row"><span class="big" id="fans">0 ami</span><span class="big" id="cash">0</span></div>
+    <div id="stats"><div class="row"><span class="big" id="fans">0 ami</span><span class="big" id="cash">0</span><b id="moins" aria-hidden="true"></b></div>
       <div class="row"><small id="toRich"></small></div><div class="bar"><i id="rich"></i></div><button id="jauges" aria-label="Ma vie : ventre et énergie"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21V3c-3 2-4 6-3 10h3"/></svg><span><i id="jv"></i></span><svg viewBox="0 0 24 24"><path d="M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg><span><i id="jf"></i></span></button><button id="kidbar" aria-label="Où sont mes chatons" hidden></button></div>
     <div id="tools"><button class="ico" id="bPhone" aria-label="Mon téléphone" title="Mon téléphone (P)"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="18" rx="3"/><path d="M6.500 6 7 1.500 10 4M17.500 6 17 1.500 14 4M11 19h2"/></svg></button><button class="ico" id="bMap" aria-label="Plan" title="Plan (O)"><svg viewBox="0 0 24 24"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/></svg></button><button class="ico" id="bShop" aria-label="Boutique" title="Boutique (B)"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8.500 10V7a3.500 3.500 0 0 1 7 0v3"/></svg></button>
       <button class="ico" id="bAlbum" aria-label="Mon réseau" title="Mon réseau (C)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15.500" cy="8.500" r="1.200"/></svg><i id="badge" hidden></i></button>
@@ -243,7 +244,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const pick = a => a[Math.random() * a.length | 0], TAU = Math.PI * 2;
-const nf = n => (n = Math.round(n), Math.abs(n) >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M' : Math.abs(n) >= 1e5 ? Math.round(n / 1000).toLocaleString('fr-FR') + ' k' : n.toLocaleString('fr-FR')), eur = n => nf(n) + (Math.abs(Math.round(n)) > 1 ? ' poissons' : ' poisson');
+const nf = n => (n = Math.round(n), Math.abs(n) >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M' : Math.abs(n) >= 1e5 ? Math.round(n / 1000).toLocaleString('fr-FR') + ' k' : n.toLocaleString('fr-FR')), poi = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, '\u00a0'), eur = n => poi(n) + (Math.abs(Math.round(n)) > 1 ? ' poissons' : ' poisson');
 const FISH = '<svg viewBox="0 0 28 20" class="fish" aria-label="poissons"><path d="M2 10C6 2 15 2 20 9L26 4v12l-6-5C15 18 6 18 2 10z"/></svg>';
 // Tous les prix restent petits : au-dessus de 50, ils montent de plus en plus doucement
 const rond = n => n < 60 ? Math.round(n) : n < 300 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10, doux = p => p <= 50 ? p : rond(50 * Math.sqrt(p / 50));
@@ -1816,8 +1817,16 @@ const events = dt => {
   if (EV.k === 'parade') { EV.x += EV.d * 115 * dt; if (Math.abs(EV.x - EV.d * 260 - P.x) < 420) moment('para', 'Parade', 2.200); }
 };
 const earnFish = n => { S.cash += n; S.earned += n; tone(900, 1500, .1, 'triangle', .07); for (let i = 0; i < n; i++) did('pois'); hud(); };
+// Les poissons s'écrivent en entier, pour voir partir chaque achat ; l'écriture rétrécit quand le nombre s'allonge
+let SOUS = null;
+const montreSous = () => {
+  const t = FISH + poi(S.cash), d = SOUS && SOUS.s === S && mode !== 'home' ? S.cash - SOUS.n : 0; SOUS = { s: S, n: S.cash };
+  $('cash').innerHTML = t; $('cash').classList.toggle('long', Math.abs(S.cash) >= 1e5); $('dressCash').innerHTML = t; $('shopCash').textContent = eur(S.cash);
+  document.querySelectorAll('.purse').forEach(p => { p.innerHTML = 'Tu as ' + t; });
+  if (d <= -1) { const m = $('moins'); m.textContent = '\u2212' + poi(-d); m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); }
+};
 const hud = () => {
-  $('fans').textContent = nf(S.fans) + (S.fans > 1 ? ' amis' : ' ami'); $('cash').innerHTML = FISH + nf(S.cash); if (mode === 'box' || mode === 'phone') trierBtn(); 
+  $('fans').textContent = nf(S.fans) + (S.fans > 1 ? ' amis' : ' ami'); montreSous(); if (mode === 'box' || mode === 'phone') trierBtn(); 
   const nx = RIVALS.find(q => q[1] > S.fans), lo = RIVALS.filter(q => q[1] <= S.fans).pop();
   $('toRich').textContent = nx ? `N° ${placeOf()} : ${nf(nx[1] - S.fans)} de plus et tu passes ${nx[0]}` : 'N° 1 du réseau'; $('rich').style.width = nx ? clamp((S.fans - (lo ? lo[1] : 0)) / (nx[1] - (lo ? lo[1] : 0)) * 100, 0, 100) + '%' : '100%';
   $('goal').textContent = goalText(); $('goal').classList.toggle('go', !!(S.way || S.rdv)); $('waves').style.display = S.mute ? 'none' : '';
@@ -1876,7 +1885,7 @@ const drawShop = () => {
 /* ───────── Cabine : tenue et coupe avant chaque photo ou vidéo ───────── */
 let queued = '', tab = 'Tenue', then = 'selfie';
 const drawDress = () => {
-  const tr = ITEMS.find(i => i.id === S.trend); $('trend').textContent = tr ? 'À la mode en ce moment : ' + tr.n : ''; $('dressCash').innerHTML = FISH + nf(S.cash);
+  const tr = ITEMS.find(i => i.id === S.trend); $('trend').textContent = tr ? 'À la mode en ce moment : ' + tr.n : ''; $('dressCash').innerHTML = FISH + poi(S.cash);
   $('tabs').innerHTML = ['Tenue', 'Coupe', 'Accessoires'].map(t => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.textContent; drawDress(); $('rack').scrollLeft = 0; });
   const x = $('rack').scrollLeft; $('rack').innerHTML = ITEMS.filter(i => i.g === tab && (!i.sz || S.own.includes(i.id))).map(i => item(i, isTry())).join(''); $('rack').scrollLeft = x; wireItems($('rack'), drawDress, isTry()); const l = unpaid(); $('dressBuy').hidden = !l.length; $('dressBuy').textContent = 'Acheter ce que je porte : ' + eur(sum(l));
@@ -2461,7 +2470,7 @@ let triT = 0; const triObs = new MutationObserver(l => { if (triT || l.every(m =
 for (const id of ['boxB', 'pScreen']) triObs.observe($(id), { childList: true, subtree: true });
 const pay = p => { if (S.cash < p) { toast('Il te manque ' + eur(p - S.cash)); return false; } S.cash -= p; if (p) snd.cash(); hud(); return true; };
 const inCanvas = (w, h, f, cls) => { const v = el('canvas', cls), was = c; v.width = w; v.height = h; c = v.getContext('2d'); f(v); c = was; return v; };
-const purse = b => { const p = el('p', 'purse'); p.innerHTML = 'Tu as ' + FISH + nf(S.cash); b.append(p); };
+const purse = b => { const p = el('p', 'purse'); p.innerHTML = 'Tu as ' + FISH + poi(S.cash); b.append(p); };
 
 /* ───────── Manger ───────── */
 const _fp = 0, foodPic = f => inCanvas(150, 110, () => { ci(75, 88, 46, '#fff', 11); c.save(); c.translate(75, 86); c.scale(1.500, 1.500); GOODS[f.s](0, 0, f.i); c.restore(); });
