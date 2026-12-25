@@ -27,6 +27,12 @@ with sync_playwright() as p:
     for taille in (0, 1, 5):
         g.evaluate(fete % f'jeu.CLAN[0].mais = {taille}; jeu.allerChez(jeu.CLAN[0])'); g.wait_for_timeout(700)
         assert g.evaluate("jeu.HOTE.name") == 'Voisin' and not g.evaluate('jeu.SHOW.in'), 'ma fête me suit chez un autre joueur'
+    # Par la porte de la rue, on arrive chez la bonne personne, et ce sont ses meubles qui servent
+    bouton = "document.querySelector('#bDo').textContent"; piano = "jeu.goTo(jeu.rm('home').x + 1010)"
+    g.evaluate('jeu.goTo(jeu.maisX(jeu.CLAN[0]))'); g.wait_for_timeout(500); assert 'Entrer chez Voisin' in g.evaluate(bouton), 'mauvaise porte'
+    g.evaluate('jeu.act()'); g.wait_for_timeout(300); assert g.evaluate('jeu.HOTE.name') == 'Voisin', 'mauvaise maison'
+    g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' not in g.evaluate(bouton), 'un piano invisible'
+    g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
     assert not erreurs, erreurs
 print('Tout va bien.')
