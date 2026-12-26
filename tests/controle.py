@@ -39,6 +39,17 @@ with sync_playwright() as p:
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # Un cadeau pour le chaton d'un autre joueur : celui qui offre paye, le chaton le reçoit, les parents ne payent rien
+    g.evaluate("() => { const d = JSON.parse(localStorage.getItem('chat-1-2')); d.kids = [{ n: 'Plume', coat: 'gris', top: '', head: '', at: 'maison', lv: 0 }]; d.obj = []; localStorage.setItem('chat-1-2', JSON.stringify(d)); }")
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500); voisin = json.loads(g.evaluate("localStorage.getItem('chat-1-2')")); avant = g.evaluate('jeu.S.cash')
+    g.evaluate('jeu.close(); jeu.cadeauKid(jeu.CLAN[0])'); g.click('#boxB .item >> nth=0'); g.click('#boxB button.cta')
+    assert g.evaluate('jeu.S.cash') < avant, "le cadeau n'est pas payé par celui qui offre"
+    g.evaluate('jeu.close(); jeu.boiteSheet(jeu.CLAN[0])'); g.click('text=Déposer 20 poissons')
+    g.evaluate("jeu.accueil(); jeu.choisir('chat-1-2')"); g.click('#go'); g.wait_for_timeout(1500)
+    # trois surprises : les 5 poissons de la partie témoin (ancien format), le jouet et les 20 poissons
+    lire = "JSON.parse(localStorage.getItem('chat-1-2'))"; assert len(g.evaluate(lire)['boite']) == 3, 'la boîte aux lettres a perdu des cadeaux'
+    g.evaluate('for (let i = 0; i < 3; i++) { jeu.close(); jeu.ouvrirBoite(); }'); v = g.evaluate(lire)
+    assert v['boite'] == [] and len(v['obj']) == 1 and v['cash'] >= voisin['cash'] + 25 and 'cadeau' in v['kids'][0]['log'][0]['t'], 'le cadeau du chaton est perdu'
     # La taille dedans suit la façade, sans jamais cacher la pièce d'un chaton ou d'un meuble acheté
     r = g.evaluate("""() => { const j = jeu, f = (n, o) => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: null, kids: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1' + (n > 1 ? '-' + n : ''), ...o });
       return [f(1), f(2), f(3), f(4), f(4, { kids: [{}] }), f(4, { own: ['d_jacu'] }), f(4, { own: ['d_gbar'] }), f(4, { tai: 5 }), f(2, { mais: 1 })].map(s => [j.taille(s), Object.keys(j.PLANS).find(k => j.PLANS[k] === j.planDe(s))]); }""")
