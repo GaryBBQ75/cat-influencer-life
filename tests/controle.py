@@ -55,6 +55,15 @@ with sync_playwright() as p:
     pix = "([x, y, t]) => { const v = document.createElement('canvas'); v.width = v.height = 200; const q = v.getContext('2d'), m = jeu.S.meteo, d = jeu.S.tod; jeu.S.meteo = 'soleil'; jeu.S.tod = t; jeu.render(q, 200, 200, x, y, .5, 1, { still: 1 }); jeu.S.tod = d; jeu.S.meteo = m; return [...q.getImageData(4, 100, 1, 1).data].slice(0, 3); }"
     assert g.evaluate(pix, [15300, -60, .15]) == [154, 138, 90], 'la colline de Miaouwood disparaît'
     assert sum(g.evaluate(pix, [15300, -60, .15])) > 1.8 * sum(g.evaluate(pix, [15300, -60, .75])), 'la nuit ressemble au jour'
+    # Une photo est gardée en grand, sert de fond d'écran, et retrouve tout après avoir fermé le jeu
+    g.evaluate("""() => { const j = jeu, cv = document.createElement('canvas'), p = document.createElement('canvas'); cv.width = 960; cv.height = 1200; p.width = 240; p.height = 300; p.getContext('2d').fillRect(9, 9, 99, 99);
+      j.publish('photo', 1, ['Test'], [cv], 'Test', p.toDataURL('image/jpeg')); j.S.fond = 'photo'; j.S.fondP = j.S.album[0].i; j.close(); j.save(); }"""); g.wait_for_timeout(500)
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700)
+    assert g.evaluate("async () => { await jeu.menage(); const l = await jeu.nette(jeu.S.album[0].i), i = new Image(); if (!l) return 0; i.src = l[0]; await i.decode(); return i.naturalWidth; }") == 960, 'la photo nette est perdue'
+    g.evaluate("jeu.close(); jeu.open('phone')"); g.wait_for_timeout(500); assert 'url(' in g.evaluate("document.querySelector('#pScreen').style.backgroundImage"), "le fond d'écran est perdu"
+    assert g.evaluate("jeu.FONDS.every(q => jeu.fondPic(q).length > 5000)"), 'un fond est vide'
+    # Un numéro supprimé ne revient pas tout seul, et l'amitié est gardée
+    assert g.evaluate("() => { const j = jeu; j.avoirNum('Pistou').p = 42; j.effacer('Pistou'); j.dire('Pistou', 'Coucou'); return !j.ct('Pistou') && j.avoirNum('Pistou').p === 42; }"), 'numéro mal supprimé'
     # Un cadeau pour le chaton d'un autre joueur : celui qui offre paye, le chaton le reçoit, les parents ne payent rien
     g.evaluate("() => { const d = JSON.parse(localStorage.getItem('chat-1-2')); d.kids = [{ n: 'Plume', coat: 'gris', top: '', head: '', at: 'maison', lv: 0 }]; d.obj = []; localStorage.setItem('chat-1-2', JSON.stringify(d)); }")
     g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500); voisin = json.loads(g.evaluate("localStorage.getItem('chat-1-2')")); avant = g.evaluate('jeu.S.cash')

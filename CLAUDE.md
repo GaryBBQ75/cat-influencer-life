@@ -15,6 +15,7 @@ En ligne : https://cat.garylegrill.com (GitHub Pages). L'app Android (dossier `a
 
 ## Les parties sauvegardées : ne jamais les casser
 - Elles sont dans le navigateur de chaque joueur (localStorage), pas ici. Clés : `chat-1` (première partie), `chat-1-2`, `-3`… (autres joueurs), `chat-parties`, `chat-qui`, `chat-courrier`.
+- Les grandes images nettes des photos sont à part (base `chat-photos` du navigateur) ; la partie garde toujours la petite, qui suffit si la grande manque.
 - Ne jamais renommer ces clés ni les vider. Une nouvelle donnée a une valeur par défaut dans `fresh()` ; un changement de format passe par une étape dans `load()` avec un numéro `v` plus grand.
 - Garder le bouton « Mes sauvegardes » et pouvoir toujours relire les anciennes copies (le contrôle le vérifie).
 - Changer l'adresse du jeu fait repartir de zéro.
