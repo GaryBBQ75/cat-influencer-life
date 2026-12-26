@@ -39,5 +39,21 @@ with sync_playwright() as p:
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # Le loyer ne part plus tout seul : il attend au Bureau des impôts, et on le paye là-bas
+    clic = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
+    r = g.evaluate("() => { const j = jeu; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
+    assert r[0] == 0 and r[1] == 1 and r[2] > 0, 'le loyer part encore tout seul'
+    g.evaluate("jeu.close(); jeu.S.cash = 500; jeu.payerImp()"); g.evaluate(clic, 'Payer cette feuille')
+    assert g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [500 - r[2], 0], 'les impôts ne se payent pas au bureau'
+    # Le potager : planter, arroser, cueillir, vendre
+    g.evaluate("jeu.close(); jeu.S.cash = 100; jeu.S.herb = {}; jeu.potager()")
+    for bouton_p in ('Terre libre', 'Arroser'): g.evaluate(clic, bouton_p)
+    assert g.evaluate("jeu.S.pot[0].eau") == 1, "l'herbe à chat ne s'arrose pas"
+    g.evaluate("jeu.S.pot[0].t0 -= 9999; jeu.potager()"); g.evaluate(clic, 'Cueillir'); g.evaluate(clic, 'Vendre mes bouquets'); g.evaluate(clic, '1 pour 3')
+    assert g.evaluate("jeu.S.cash") == 102, "l'herbe à chat ne se vend pas"
+    # La colline aux lettres de Miaouwood reste là tant qu'on la voit ; la nuit est bien plus sombre que le jour
+    pix = "([x, y, t]) => { const v = document.createElement('canvas'); v.width = v.height = 200; const q = v.getContext('2d'), m = jeu.S.meteo, d = jeu.S.tod; jeu.S.meteo = 'soleil'; jeu.S.tod = t; jeu.render(q, 200, 200, x, y, .5, 1, { still: 1 }); jeu.S.tod = d; jeu.S.meteo = m; return [...q.getImageData(4, 100, 1, 1).data].slice(0, 3); }"
+    assert g.evaluate(pix, [15300, -60, .15]) == [154, 138, 90], 'la colline de Miaouwood disparaît'
+    assert sum(g.evaluate(pix, [15300, -60, .15])) > 1.8 * sum(g.evaluate(pix, [15300, -60, .75])), 'la nuit ressemble au jour'
     assert not erreurs, erreurs
 print('Tout va bien.')
