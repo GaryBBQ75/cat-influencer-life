@@ -3030,7 +3030,7 @@ const decorMaison = (i, T) => {
   if (i === 3) { cu('#e2607a', 9, x + 40, -268, x + 172, -360, x + 310, -268); for (let j = 0; j < 7; j++) heart(x + 52 + j * 40, -290 - Math.sin(j / 6 * Math.PI) * 26, 12, ['#ff5a7d', '#ffb3c4', '#fff'][j % 3]); }
   if (i === 4) { for (let j = 0; j < 12; j++) { ci(x + 8 + j * 30, -262, 7, (j + (T * 5 | 0)) % 2 ? '#ffc83d' : '#fff7d8'); } const l = []; for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5 + Math.sin(T) * .1, q = j % 2 ? 18 : 42; l.push(x + 172 + Math.cos(a) * q, -312 + Math.sin(a) * q); } po('#ffc83d', ...l); po('#d3202b', x + 126, 0, x + 218, 0, x + 256, 40, x + 88, 40); }
 };
-const adresses = (T, lit, SEEN) => MAISONS.forEach((m, i) => { if (!i) return; const fz = CLAN.find(f => f.adr === i && maisX(f) === m.x); if (fz && i !== S.adr) { if (SEEN(m.x - 240, 520)) { const me = S; S = fz; c.save(); c.translate(m.x - 252, 0); house(lit); c.restore(); S = me; decorMaison(i, T); } return; } if (i === S.adr) { if (!SEEN(m.x - 240, 520)) return; c.save(); c.translate(m.x - 252, 0); house(lit); c.restore(); decorMaison(i, T); } });
+const adresses = (T, lit, SEEN) => MAISONS.forEach((m, i) => { if (!i) return; const fz = CLAN.find(f => f.adr === i && maisX(f) === m.x); if (fz && i !== S.adr) { if (SEEN(m.x - 240, 520)) { const me = S; S = fz; c.save(); c.translate(m.x - 252, 0); house(lit); c.restore(); S = me; decorMaison(i, T); boiteL(fz, m.x + 88, (FACC[fz.fac || 0] || FACC[0])[1]); } return; } if (i === S.adr) { if (!SEEN(m.x - 240, 520)) return; c.save(); c.translate(m.x - 252, 0); house(lit); c.restore(); decorMaison(i, T); const s = MOIS || S; boiteL(s, m.x + 88, (FACC[s.fac || 0] || FACC[0])[1]); } });
 // Vue par la fenêtre du salon
 const fenetre = (x, T) => { rr(x - 72, -462, 144, 214, 12, CARDL); c.save(); c.beginPath(); c.roundRect(x - 62, -452, 124, 194, 8); c.clip(); const n = night(); c.fillStyle = n ? '#33285e' : '#a9dcf2'; c.fillRect(x - 62, -452, 124, 194); ci(x + 30, -418, 17, n ? '#fff3c4' : '#ffd84a');
   if (S.adr === 1) for (let i = 0; i < 4; i++) { ci(x - 54 + i * 36, -290 - i % 2 * 26, 32, ['#4a9a5a', '#7cbf62'][i % 2], 44); } else if (S.adr === 2) { po('#fff', x - 80, -250, x - 20, -380, x + 40, -250); po('#e6f0fa', x - 10, -250, x + 40, -350, x + 90, -250); for (let i = 0; i < 14; i++) ci(x - 60 + rnd(i) * 120, -452 + ((T * .1 + rnd(i + 5)) % 1) * 200, 3, '#fff'); } else if (S.adr === 3) { c.fillStyle = '#7fd0e8'; c.fillRect(x - 62, -300, 124, 50); heart(x - 16, -350 + Math.sin(T) * 6, 20, '#ff5a7d'); } else if (S.adr === 4) { for (let i = 0; i < 5; i++) po('#ffe39a55', x - 50 + i * 25, -258, x - 58 + i * 25 + Math.sin(T + i) * 20, -452, x - 34 + i * 25 + Math.sin(T + i) * 20, -452); rr(x - 50, -310, 100, 60, [50, 50, 0, 0], '#8c3fa8'); } else for (let i = 0; i < 4; i++) { rr(x - 62 + i * 32, -330 - rnd(i + 2) * 50, 30, 140, 3, ['#e8745c', '#f4b04a', '#8c6bb1', '#6cc7d6'][i]); rr(x - 54 + i * 32, -300, 12, 16, 2, '#ffe39a'); }
@@ -4544,12 +4544,12 @@ const JOBMT = () => { const l = JOBS.filter(jobLibre).sort((a, b) => Math.abs(a.
 /* ───────── Rue Moustache : une maison par joueur, collées les unes aux autres comme sur le dessin de Gary ───────── */
 // Quatre formes, porte de la maison en 0. l, r : les bords, h : hauteur du mur, b : porte de la boutique, bx : début et fin de la boutique, top : tout en haut, col : où arrivent les colis
 const PLANS = {
-  grand: { l: -410, r: 112, h: 336, b: -180, bx: [-402, -142], top: 600, col: -84 },
-  bas: { l: -84, r: 326, h: 212, b: 118, bx: [76, 318], top: 440, col: 58 },
-  tour: { l: -84, r: 406, h: 336, b: 190, bx: [148, 398], top: 530, col: 78, terrasse: 206 },
-  petit: { l: -84, r: 190, h: 172, b: 110, top: 380, col: 104 }
+  grand: { l: -410, r: 112, h: 336, b: -180, bx: [-402, -142], top: 600, col: 84, bl: -88 },
+  bas: { l: -146, r: 326, h: 212, b: 118, bx: [76, 318], top: 440, col: 58, bl: -102 },
+  tour: { l: -146, r: 406, h: 336, b: 190, bx: [148, 398], top: 530, col: 78, bl: -102, terrasse: 206 },
+  petit: { l: -146, r: 190, h: 172, b: 110, top: 380, col: 104, bl: -102 }
 };
-const ORDRE = ['grand', 'bas', 'tour', 'petit'], MINI = { l: -160, r: 130, h: 84, b: 110, top: 150, col: 60 };
+const ORDRE = ['grand', 'bas', 'tour', 'petit'], MINI = { l: -160, r: 176, h: 84, b: 110, top: 150, col: 60, bl: 144 };
 const numJ = k => k === KEY0 ? 0 : (+String(k).split('-').pop() || 2) - 1;
 const planDe = s => { const m = s.mais ?? 5, b = s.bout && s.bout.n; if (!m) return MINI; if (m < 3) return b ? PLANS.bas : PLANS.petit; if (m < 5) return PLANS.bas; const o = ORDRE[numJ(s.cle || KEY) % 4]; return PLANS[o === 'petit' && b ? 'tour' : o]; };
 // La rangée : le joueur n° 1 est tout à gauche, la dernière maison touche presque le panneau de la rue
@@ -4582,35 +4582,42 @@ const balanC = (x, y, h, T, k, d = 1) => { li('#a8734a', 11, x, y, x, y - h, x -
 const tobogC = (x, y, h, T, k) => { li('#a8734a', 6, x - 8, y, x - 8, y - h); li('#a8734a', 6, x + 12, y, x + 12, y - h); for (let q = 14; q < h; q += 18) li('#c98a50', 5, x - 8, y - q, x + 12, y - q); cu('#ffc83d', 17, x + 8, y - h, x + 26, y - 6, x + 82, y - 7); cu('#ffe39a', 7, x + 8, y - h, x + 26, y - 6, x + 82, y - 7); if (k) { const q = Math.min(1, (T * .45) % 1.500), u = 1 - q; kidCat(k, u * u * (x + 8) + 2 * u * q * (x + 26) + q * q * (x + 82), u * u * (y - h) + 2 * u * q * (y - 6) + q * q * (y - 7) - 4, { ex: 'happy', s: .52, wave: 1 }); } };
 const buisC = (x, y, r) => { ci(x, y, r, '#5da866', r * .8); ci(x + r * .6, y, r * .6, '#7cbf62', r * .5); for (let i = 0; i < 3; i++) ci(x - r * .4 + i * r * .4, y - r * .35, 4, ['#ff8fb0', '#ffc83d', '#fff'][i]); };
 const arbreC = (x, y, h, f, z) => { c.save(); c.translate(x, y); tree(0, h, f, z); c.restore(); };
+// La boîte aux lettres, sur le trottoir : grande, avec des oreilles, une lettre qui dépasse et le nom du chat
+const boiteL = (s, x0, f) => {
+  const x = 0; c.save(); c.translate(x0, 0); c.scale(1.120, 1.120); ci(x, 1, 24, '#3a1d3f2a', 5); rr(x - 5, -58, 10, 59, 3, '#7a4a3a'); for (const d of [-1, 1]) { po('#fff', x + d * 31, -90, x + d * 29, -131, x + d * 1, -106); po(f, x + d * 26, -92, x + d * 25, -122, x + d * 6, -104); }
+  rr(x - 32, -113, 64, 62, [26, 26, 9, 9], '#fff'); rr(x - 27, -108, 54, 52, [22, 22, 6, 6], f); c.save(); c.translate(x, -92); c.rotate(-.1); rr(-16, -15, 32, 22, 3, '#fff'); c.strokeStyle = '#c9a98a'; c.lineWidth = 1.500; c.strokeRect(-16, -15, 32, 22); li('#c9a98a', 1.500, -15, -14, 0, -3, 15, -14); heart(0, -4, 4.500, '#ff5a7d'); c.restore(); rr(x - 21, -89, 42, 7, 3, '#3a1d3f');
+  rr(x - 25, -78, 50, 18, 5, '#fff4e6'); label(s.name, x, -64, 13, '#3a1d3f', 45); li('#7a4a3a', 4, x + 32, -78, x + 40, -78, x + 40, -102); rr(x + 38, -106, 15, 11, 2, '#ffc83d'); c.restore();
+};
+// Où est la boîte, par rapport à la porte de la maison où le chat habite (maisX)
+const boiteDe = s => s.adr && maisX(s) > 0 ? 88 : planDe(s).bl;
 // La façade d'un joueur, porte en 0. s : sa partie
 const facade = (s, lit, T) => {
   const m = s.mais ?? 5, [, f, b] = FACC[s.fac || 0] || FACC[0], a2 = i => s.own.includes(i), bt = s.bout && s.bout.n ? s.bout : null, p = planDe(s), { l, r, h } = p, wn = lit ? '#ffe39a' : '#8fc4e0';
-  if (!m) return miniCarton(s, lit);
+  if (!m) { miniCarton(s, lit); return boiteL(s, p.bl, f); }
   const y = -h, kd = lit ? [] : s.kids.filter(k => k.at === 'maison'), grand = p === PLANS.grand, bas = p === PLANS.bas, tour = p === PLANS.tour, tl = tour ? 148 : l, fum = lit || m > 2;
   ci((l + r) / 2, 2, (r - l) / 2 + 12, '#3a1d3f1a', 8);
   // derrière les jeux du toit : l'étage des chatons et la tour du château
   if (a2('h3')) { const x = grand ? -205 : bas ? 180 : tour ? 268 : 30; murC(x - 45, 90, h + 132); po('#ffc83d', x - 60, y - 130, x, y - 216, x + 60, y - 130); fenC(x - 18, y - 112, 36, 38, 2, wn, 1); const q = []; for (let i = 0; i < 10; i++) { const z = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? 8 : 19; q.push(x + Math.cos(z) * d, y - 226 + Math.sin(z) * d); } po('#ffc83d', ...q); }
   if (a2('h2')) { const [x, w] = grand ? [-110, 150] : bas ? [20, 150] : tour ? [156, 150] : [-40, 130]; murC(x, w, h + 104, '#e2b679'); oreilles(x, x + w, y - 102); fenC(x + 16, y - 86, 36, 36, 2, wn, 1); fenC(x + w - 58, y - 86, 36, 36, 2, wn, 1); }
   // les murs
-  if (tour) { murC(l, 236, p.terrasse, '#e2b679'); murC(tl, r - tl, h); } else murC(l, r - l, h, grand ? CARD : bas ? '#e2b679' : '#dcac6c');
+  if (tour) { murC(l, 148 - l, p.terrasse, '#e2b679'); murC(tl, r - tl, h); } else murC(l, r - l, h, grand ? CARD : bas ? '#e2b679' : '#dcac6c');
   oreilles(tl + 14, r - 14, y - 30);
   // les toits et leurs jeux
   const k0 = kd[0], k1 = kd[1], Y = y - 30;
   if (grand) { arbreC(-366, Y, 92, '#7cbf62', .82); balanC(-262, Y, 96, T, k0); tobogC(-236, Y, 78, T, k1); buisC(-124, Y, 22); arbreC(-66, Y, 104, '#f8b3c4', .84); cheminC(6, Y, T, fum); }
   else if (bas) { cheminC(-22, Y, T, fum); if (m > 3) arbreC(56, Y, 98, '#7cbf62', .82); if (m > 4 || (m > 1 && m < 3)) balanC(262, Y, 112, T, k0); buisC(m > 3 ? 126 : 70, Y, 20); if (m > 3) buisC(292, Y, 13); }
-  else if (tour) { const t = -p.terrasse; arbreC(28, t, 96, '#f8b3c4', .84); if (k1) kidCat(k1, 100, t, { ex: 'happy', s: .56, wave: 1 }); for (let q = l + 10; q < 142; q += 24) rr(q, t - 38, 9, 40, 3, '#fff4e6'); rr(l + 2, t - 42, 230, 9, 4, '#fff4e6'); rr(l - 6, t - 4, 238, 11, 5, CARDL); cheminC(190, Y, T, fum); balanC(352, Y, 112, T, k0); }
+  else if (tour) { const t = -p.terrasse; arbreC(28, t, 96, '#f8b3c4', .84); if (k1) kidCat(k1, 100, t, { ex: 'happy', s: .56, wave: 1 }); for (let q = l + 10; q < 142; q += 24) rr(q, t - 38, 9, 40, 3, '#fff4e6'); rr(l + 2, t - 42, 146 - l, 9, 4, '#fff4e6'); rr(l - 6, t - 4, 154 - l, 11, 5, CARDL); cheminC(190, Y, T, fum); balanC(352, Y, 112, T, k0); }
   else { arbreC(104, Y, 78, '#7cbf62', .74); cheminC(-14, Y, T, fum); if (m > 1) balanC(54, Y, 88, T, k0); buisC(150, Y, 14); }
   toitC(tl, r, y, f);
   if (a2('h1')) { flag(tl - 12, r + 12, y + 14, T); for (let i = 0; i < 12; i++) ci(tl + 6 + i * (r - tl - 12) / 11, y + 10, 5, (i + (T * 2 | 0)) % 2 ? '#ffe39a' : '#ff8fa3'); }
   // fenêtres et pancartes
-  if (grand) { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) fenC(-388 + i * 62, y + 28 + j * 58, 36, 32, 2, wn); panneau(s, -106, y + 32, 196, 118, y + 10, 'PUB'); label('FRAGILE', 74, -18, 13, '#c9485b88'); }
+  if (grand) { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) fenC(-388 + i * 62, y + 28 + j * 58, 36, 32, 2, wn); panneau(s, -106, y + 32, 196, 118, y + 10, 'PUB'); }
   if (tour) { panneau(s, 196, y + 28, 150, 62, y + 8); fenC(188, -236, 164, 26, 3, wn); fenC(-50, -190, 104, 24, 3, wn); }
   if (bas) fenC(-54, -190, 100, 24, 2, wn);
   porteC(s, f); nomC(s, -139);
   if (p === PLANS.petit) { fenC(68, -104, 92, 44, 2, wn, 1); tape(166, y + 14, 14, 40); }
   if (p.bx) { const [X, X1] = p.bx; if (bt) devanture(s, X, X1, p.b, f, b, lit); else { const w = X1 - X; fenC(X + 24, -118, w / 2 - 38, 54, 2, wn, 1); fenC(X + w / 2 + 14, -118, w / 2 - 38, 54, 2, wn, 1); tape(X + w / 2 - 14, -176, 28, 46); heart(X + w / 2, -28, 11, '#ff8fa3'); } }
-  // la boîte aux lettres
-  if (grand) { li('#7a4a3a', 7, -84, 0, -84, -56); rr(-110, -90, 52, 38, 8, '#fff4e6'); heart(-84, -73, 9, f); } else { li('#7a4a3a', 6, 57, 0, 57, -40); rr(40, -66, 34, 28, [14, 14, 5, 5], '#fff4e6'); rr(45, -47, 24, 4, 2, '#a8734a'); heart(57, -57, 5, f); }
+  boiteL(s, p.bl, f);
 };
 // Une maison entière, ou sa boutique de près, dans une petite image
 const poseM = (s, W, y, t) => { const p = planDe(s), z = Math.min(1.150, (W - 16) / (p.r - p.l + 50), (y - 6) / p.top); c.translate(W / 2 - (p.l + p.r) / 2 * z, y); c.scale(z, z); facade(s, 0, t); };
