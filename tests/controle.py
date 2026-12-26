@@ -39,5 +39,14 @@ with sync_playwright() as p:
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # Une photo est gardée en grand, sert de fond d'écran, et retrouve tout après avoir fermé le jeu
+    g.evaluate("""() => { const j = jeu, cv = document.createElement('canvas'), p = document.createElement('canvas'); cv.width = 960; cv.height = 1200; p.width = 240; p.height = 300; p.getContext('2d').fillRect(9, 9, 99, 99);
+      j.publish('photo', 1, ['Test'], [cv], 'Test', p.toDataURL('image/jpeg')); j.S.fond = 'photo'; j.S.fondP = j.S.album[0].i; j.close(); j.save(); }"""); g.wait_for_timeout(500)
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700)
+    assert g.evaluate("async () => { await jeu.menage(); const l = await jeu.nette(jeu.S.album[0].i), i = new Image(); if (!l) return 0; i.src = l[0]; await i.decode(); return i.naturalWidth; }") == 960, 'la photo nette est perdue'
+    g.evaluate("jeu.close(); jeu.open('phone')"); g.wait_for_timeout(500); assert 'url(' in g.evaluate("document.querySelector('#pScreen').style.backgroundImage"), "le fond d'écran est perdu"
+    assert g.evaluate("jeu.FONDS.every(q => jeu.fondPic(q).length > 5000)"), 'un fond est vide'
+    # Un numéro supprimé ne revient pas tout seul, et l'amitié est gardée
+    assert g.evaluate("() => { const j = jeu; j.avoirNum('Pistou').p = 42; j.effacer('Pistou'); j.dire('Pistou', 'Coucou'); return !j.ct('Pistou') && j.avoirNum('Pistou').p === 42; }"), 'numéro mal supprimé'
     assert not erreurs, erreurs
 print('Tout va bien.')
