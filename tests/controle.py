@@ -35,13 +35,14 @@ with sync_playwright() as p:
     g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
     # Publier rapporte des poissons, et n'efface pas le message du loyer
-    r = g.evaluate("""() => { const j = jeu; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
+    r = g.evaluate("""() => { const j = jeu; j.S.loi = null; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # (la loi « Pas de loyer » est tirée au hasard : on l'enlève pour ces essais)
     # Le loyer ne part plus tout seul : il attend au Bureau des impôts, et on le paye là-bas
     clic = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
-    r = g.evaluate("() => { const j = jeu; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
+    r = g.evaluate("() => { const j = jeu; j.S.loi = null; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
     assert r[0] == 0 and r[1] == 1 and r[2] > 0, 'le loyer part encore tout seul'
     g.evaluate("jeu.close(); jeu.S.cash = 500; jeu.payerImp()"); g.evaluate(clic, 'Payer cette feuille')
     assert g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [500 - r[2], 0], 'les impôts ne se payent pas au bureau'
