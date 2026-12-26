@@ -35,10 +35,36 @@ with sync_playwright() as p:
     g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
     # Publier rapporte des poissons, et n'efface pas le message du loyer
-    r = g.evaluate("""() => { const j = jeu; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
+    r = g.evaluate("""() => { const j = jeu; j.S.loi = null; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # (la loi « Pas de loyer » est tirée au hasard : on l'enlève pour ces essais)
+    # Le loyer ne part plus tout seul : il attend au Bureau des impôts, et on le paye là-bas
+    clic = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
+    r = g.evaluate("() => { const j = jeu; j.S.loi = null; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
+    assert r[0] == 0 and r[1] == 1 and r[2] > 0, 'le loyer part encore tout seul'
+    g.evaluate("jeu.close(); jeu.S.cash = 500; jeu.payerImp()"); g.evaluate(clic, 'Payer cette feuille')
+    assert g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [500 - r[2], 0], 'les impôts ne se payent pas au bureau'
+    # Le potager : planter, arroser, cueillir, vendre
+    g.evaluate("jeu.close(); jeu.S.cash = 100; jeu.S.herb = {}; jeu.potager()")
+    for bouton_p in ('Terre libre', 'Arroser'): g.evaluate(clic, bouton_p)
+    assert g.evaluate("jeu.S.pot[0].eau") == 1, "l'herbe à chat ne s'arrose pas"
+    g.evaluate("jeu.S.pot[0].t0 -= 9999; jeu.potager()"); g.evaluate(clic, 'Cueillir'); g.evaluate(clic, 'Vendre mes bouquets'); g.evaluate(clic, '1 pour 3')
+    assert g.evaluate("jeu.S.cash") == 102, "l'herbe à chat ne se vend pas"
+    # La colline aux lettres de Miaouwood reste là tant qu'on la voit ; la nuit est bien plus sombre que le jour
+    pix = "([x, y, t]) => { const v = document.createElement('canvas'); v.width = v.height = 200; const q = v.getContext('2d'), m = jeu.S.meteo, d = jeu.S.tod; jeu.S.meteo = 'soleil'; jeu.S.tod = t; jeu.render(q, 200, 200, x, y, .5, 1, { still: 1 }); jeu.S.tod = d; jeu.S.meteo = m; return [...q.getImageData(4, 100, 1, 1).data].slice(0, 3); }"
+    assert g.evaluate(pix, [15300, -60, .15]) == [154, 138, 90], 'la colline de Miaouwood disparaît'
+    assert sum(g.evaluate(pix, [15300, -60, .15])) > 1.8 * sum(g.evaluate(pix, [15300, -60, .75])), 'la nuit ressemble au jour'
+    # Une photo est gardée en grand, sert de fond d'écran, et retrouve tout après avoir fermé le jeu
+    g.evaluate("""() => { const j = jeu, cv = document.createElement('canvas'), p = document.createElement('canvas'); cv.width = 960; cv.height = 1200; p.width = 240; p.height = 300; p.getContext('2d').fillRect(9, 9, 99, 99);
+      j.publish('photo', 1, ['Test'], [cv], 'Test', p.toDataURL('image/jpeg')); j.S.fond = 'photo'; j.S.fondP = j.S.album[0].i; j.close(); j.save(); }"""); g.wait_for_timeout(500)
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700)
+    assert g.evaluate("async () => { await jeu.menage(); const l = await jeu.nette(jeu.S.album[0].i), i = new Image(); if (!l) return 0; i.src = l[0]; await i.decode(); return i.naturalWidth; }") == 960, 'la photo nette est perdue'
+    g.evaluate("jeu.close(); jeu.open('phone')"); g.wait_for_timeout(500); assert 'url(' in g.evaluate("document.querySelector('#pScreen').style.backgroundImage"), "le fond d'écran est perdu"
+    assert g.evaluate("jeu.FONDS.every(q => jeu.fondPic(q).length > 5000)"), 'un fond est vide'
+    # Un numéro supprimé ne revient pas tout seul, et l'amitié est gardée
+    assert g.evaluate("() => { const j = jeu; j.avoirNum('Pistou').p = 42; j.effacer('Pistou'); j.dire('Pistou', 'Coucou'); return !j.ct('Pistou') && j.avoirNum('Pistou').p === 42; }"), 'numéro mal supprimé'
     # Un cadeau pour le chaton d'un autre joueur : celui qui offre paye, le chaton le reçoit, les parents ne payent rien
     g.evaluate("() => { const d = JSON.parse(localStorage.getItem('chat-1-2')); d.kids = [{ n: 'Plume', coat: 'gris', top: '', head: '', at: 'maison', lv: 0 }]; d.obj = []; localStorage.setItem('chat-1-2', JSON.stringify(d)); }")
     g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500); voisin = json.loads(g.evaluate("localStorage.getItem('chat-1-2')")); avant = g.evaluate('jeu.S.cash')
