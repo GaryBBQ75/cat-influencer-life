@@ -66,5 +66,14 @@ with sync_playwright() as p:
     lire = "JSON.parse(localStorage.getItem('chat-1-2'))"; assert len(g.evaluate(lire)['boite']) == 3, 'la boîte aux lettres a perdu des cadeaux'
     g.evaluate('for (let i = 0; i < 3; i++) { jeu.close(); jeu.ouvrirBoite(); }'); v = g.evaluate(lire)
     assert v['boite'] == [] and len(v['obj']) == 1 and v['cash'] >= voisin['cash'] + 25 and 'cadeau' in v['kids'][0]['log'][0]['t'], 'le cadeau du chaton est perdu'
+    # La taille dedans suit la façade, sans jamais cacher la pièce d'un chaton ou d'un meuble acheté
+    r = g.evaluate("""() => { const j = jeu, f = (n, o) => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: null, kids: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1' + (n > 1 ? '-' + n : ''), ...o });
+      return [f(1), f(2), f(3), f(4), f(4, { kids: [{}] }), f(4, { own: ['d_jacu'] }), f(4, { own: ['d_gbar'] }), f(4, { tai: 5 }), f(2, { mais: 1 })].map(s => [j.taille(s), Object.keys(j.PLANS).find(k => j.PLANS[k] === j.planDe(s))]); }""")
+    assert r == [[5, 'grand'], [3, 'bas'], [4, 'tour'], [2, 'petit'], [4, 'tour'], [4, 'tour'], [5, 'grand'], [5, 'grand'], [1, 'petit']], f'maison et façade ne vont pas ensemble : {r}'
+    # Une pièce déjà payée se rouvre sans rien payer, et un petit logement n'a pas de chambre d'amis
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
+    r = g.evaluate("""() => { const j = jeu; j.S.mais = 5; j.S.tai = 2; j.inviteStar(0); const sans = /il faut une chambre d'amis/.test(document.querySelector('#box').textContent);
+      const c0 = j.S.cash; j.agrandir(); [...document.querySelectorAll('#box button')].find(b => /gratuit/.test(b.textContent)).click(); return [sans, j.S.cash - c0, j.S.tai, j.S.mais]; }""")
+    assert r == [True, 0, 3, 5], f'agrandir ou chambre d\'amis : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
