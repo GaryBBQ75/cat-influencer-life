@@ -48,5 +48,25 @@ with sync_playwright() as p:
     assert g.evaluate("jeu.FONDS.every(q => jeu.fondPic(q).length > 5000)"), 'un fond est vide'
     # Un numéro supprimé ne revient pas tout seul, et l'amitié est gardée
     assert g.evaluate("() => { const j = jeu; j.avoirNum('Pistou').p = 42; j.effacer('Pistou'); j.dire('Pistou', 'Coucou'); return !j.ct('Pistou') && j.avoirNum('Pistou').p === 42; }"), 'numéro mal supprimé'
+    # Un cadeau pour le chaton d'un autre joueur : celui qui offre paye, le chaton le reçoit, les parents ne payent rien
+    g.evaluate("() => { const d = JSON.parse(localStorage.getItem('chat-1-2')); d.kids = [{ n: 'Plume', coat: 'gris', top: '', head: '', at: 'maison', lv: 0 }]; d.obj = []; localStorage.setItem('chat-1-2', JSON.stringify(d)); }")
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500); voisin = json.loads(g.evaluate("localStorage.getItem('chat-1-2')")); avant = g.evaluate('jeu.S.cash')
+    g.evaluate('jeu.close(); jeu.cadeauKid(jeu.CLAN[0])'); g.click('#boxB .item >> nth=0'); g.click('#boxB button.cta')
+    assert g.evaluate('jeu.S.cash') < avant, "le cadeau n'est pas payé par celui qui offre"
+    g.evaluate('jeu.close(); jeu.boiteSheet(jeu.CLAN[0])'); g.click('text=Déposer 20 poissons')
+    g.evaluate("jeu.accueil(); jeu.choisir('chat-1-2')"); g.click('#go'); g.wait_for_timeout(1500)
+    # trois surprises : les 5 poissons de la partie témoin (ancien format), le jouet et les 20 poissons
+    lire = "JSON.parse(localStorage.getItem('chat-1-2'))"; assert len(g.evaluate(lire)['boite']) == 3, 'la boîte aux lettres a perdu des cadeaux'
+    g.evaluate('for (let i = 0; i < 3; i++) { jeu.close(); jeu.ouvrirBoite(); }'); v = g.evaluate(lire)
+    assert v['boite'] == [] and len(v['obj']) == 1 and v['cash'] >= voisin['cash'] + 25 and 'cadeau' in v['kids'][0]['log'][0]['t'], 'le cadeau du chaton est perdu'
+    # La taille dedans suit la façade, sans jamais cacher la pièce d'un chaton ou d'un meuble acheté
+    r = g.evaluate("""() => { const j = jeu, f = (n, o) => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: null, kids: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1' + (n > 1 ? '-' + n : ''), ...o });
+      return [f(1), f(2), f(3), f(4), f(4, { kids: [{}] }), f(4, { own: ['d_jacu'] }), f(4, { own: ['d_gbar'] }), f(4, { tai: 5 }), f(2, { mais: 1 })].map(s => [j.taille(s), Object.keys(j.PLANS).find(k => j.PLANS[k] === j.planDe(s))]); }""")
+    assert r == [[5, 'grand'], [3, 'bas'], [4, 'tour'], [2, 'petit'], [4, 'tour'], [4, 'tour'], [5, 'grand'], [5, 'grand'], [1, 'petit']], f'maison et façade ne vont pas ensemble : {r}'
+    # Une pièce déjà payée se rouvre sans rien payer, et un petit logement n'a pas de chambre d'amis
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
+    r = g.evaluate("""() => { const j = jeu; j.S.mais = 5; j.S.tai = 2; j.inviteStar(0); const sans = /il faut une chambre d'amis/.test(document.querySelector('#box').textContent);
+      const c0 = j.S.cash; j.agrandir(); [...document.querySelectorAll('#box button')].find(b => /gratuit/.test(b.textContent)).click(); return [sans, j.S.cash - c0, j.S.tai, j.S.mais]; }""")
+    assert r == [True, 0, 3, 5], f'agrandir ou chambre d\'amis : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
