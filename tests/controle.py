@@ -34,5 +34,10 @@ with sync_playwright() as p:
     g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' not in g.evaluate(bouton), 'un piano invisible'
     g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
+    # Publier rapporte des poissons, et n'efface pas le message du loyer
+    r = g.evaluate("""() => { const j = jeu; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
+      j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
+    assert r[0] > 0, 'une photo fait perdre des poissons'
+    assert r[1], 'le message du loyer disparaît après une photo'
     assert not erreurs, erreurs
 print('Tout va bien.')
