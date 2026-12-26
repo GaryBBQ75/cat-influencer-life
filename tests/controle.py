@@ -46,6 +46,12 @@ with sync_playwright() as p:
     assert r[0] == 0 and r[1] == 1 and r[2] > 0, 'le loyer part encore tout seul'
     g.evaluate("jeu.close(); jeu.S.cash = 500; jeu.payerImp()"); g.evaluate(clic, 'Payer cette feuille')
     assert g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [500 - r[2], 0], 'les impôts ne se payent pas au bureau'
+    # Une feuille ne dépasse jamais 20 poissons, même avec la plus belle maison, et les vieilles feuilles baissent aussi
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [S.adr, S.own, S.mais, S.tai, S.kids, S.pets, S.imp]; S.own = [...S.own, 'h1', 'h2', 'h3', ...j.ITEMS.filter(i => i.k === 'car').map(i => i.id)]; S.mais = 5; S.tai = null; S.kids = Array(6).fill({}); S.pets = Array(6).fill({});
+      const t = [0, 1, 2, 3, 4].map(i => { S.adr = i; return j.facture().reduce((a, q) => a + q[1], 0); }); [S.adr, S.own, S.mais, S.tai, S.kids, S.pets, S.imp] = o; return t; }""")
+    assert 14 <= min(r) and max(r) <= 20, f'impôts trop chers : {r}'
+    r = g.evaluate("""() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, imp: Array.from({ length: 7 }, (_, i) => ({ j: 9 - i, t: 141, l: [['Loyer du carton', 120], ['Eau et lumière', 3], ['Tes chatons', 8], ['Tes animaux', 4], ['Garage', 6]] })) }); const r = j.S.imp.map(q => [q.t, q.l.reduce((a, b) => a + b[1], 0)]); j.load(o); return r; }""")
+    assert r == [[20, 20]] * 3, f'les vieilles feuilles restent trop chères : {r}'
     # Le potager : planter, arroser, cueillir, vendre
     g.evaluate("jeu.close(); jeu.S.cash = 100; jeu.S.herb = {}; jeu.potager()")
     for bouton_p in ('Terre libre', 'Arroser'): g.evaluate(clic, bouton_p)
