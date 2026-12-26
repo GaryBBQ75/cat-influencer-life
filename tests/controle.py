@@ -39,5 +39,20 @@ with sync_playwright() as p:
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
+    # Aller chercher un chaton : on fait le chemin, sans se téléporter
+    def clic(t): g.evaluate("t => [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)).click()", t); g.wait_for_timeout(200)
+    g.evaluate("""() => { const j = jeu, k = (n, at) => ({ n, coat: 'roux', at, top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecom', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 });
+      j.close(); j.S.love = null; j.S.kids = [k('Un', 'ecole'), k('Deux', 'moi')]; j.S.papi = [k('Trois', 'papi')]; j.S.kids[0].t0 = j.S.clock - 100; j.S.kids[0].t = j.S.clock + 1; j.goTo(2400); }""")
+    g.evaluate('jeu.chercher(jeu.S.kids[0])'); clic('À pied')
+    assert g.evaluate("jeu.S.kids[0].at === 'ecole' && Math.abs(jeu.P.x - 2400) < 60 && jeu.S.way.x === jeu.rm('ecom').door"), 'on se téléporte à l\'école'
+    g.evaluate('jeu.chercher(jeu.S.kids[0])'); clic('En métro'); g.evaluate('jeu.arriveM(jeu.SPOTS.find(s => s.metro && s.x === jeu.BUT.st))')
+    assert g.evaluate("jeu.S.way && jeu.S.way.x === jeu.rm('ecom').door"), 'la flèche se perd après le métro'
+    # Chaque jouet a son jeu
+    for o in g.evaluate("jeu.OBJ.filter(o => o.g === 'jouet').map(o => o.id)"):
+        g.evaluate('id => { jeu.close(); jeu.jouerAvec(jeu.OBJ.find(o => o.id === id), [jeu.S.kids[1]]); }', o); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'jouet sans jeu : {o}'
+    # Les chatons grandissent : plus personne à la maison, et ils sont toujours là après avoir rouvert le jeu
+    g.evaluate('jeu.close(); jeu.tousGrands()'); clic('Chacun sa maison'); g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500)
+    assert g.evaluate("!jeu.S.kids.length && !jeu.S.papi.length && jeu.S.grands.length === 3 && jeu.S.grands.every((k, i) => k.gx && jeu.GENS['g:' + i].n === k.n && !jeu.gensAimable('g:' + i))"), 'les chatons devenus grands sont perdus'
+    assert not g.is_visible('#kidbar'), 'les chatons partis restent en haut'
     assert not erreurs, erreurs
 print('Tout va bien.')
