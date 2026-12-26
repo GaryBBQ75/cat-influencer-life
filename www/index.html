@@ -1534,7 +1534,6 @@ const render = (ctx, W, H, camx, camy, z, T, o = {}) => {
   for (const [a, b, f, d] of Gx) if (vis(a, b - a)) { c.fillStyle = d; c.fillRect(a, 0, b - a, Math.max(10, bot)); c.fillStyle = f; c.fillRect(a, 0, b - a, 46); c.fillStyle = '#ffffff33'; c.fillRect(a, 0, b - a, 5); }
   for (let i = Math.floor(L / 90); i * 90 < Rr; i++) { const x = i * 90 + rnd(i) * 40; ci(x, 70 + rnd(i + 5) * 60, 9, '#3a1d3f18', 6); for (const q of [-9, -3, 4, 10]) ci(x + q, 60 + rnd(i + 5) * 60 - (Math.abs(q) < 5 ? 5 : 2), 3, '#3a1d3f18'); }
   for (const s of SPOTS) if (s.metro && vis(s.x - 70, 140)) metro(s.x);
-  for (const x of GUICHETS) if (vis(x - 70, 140)) { const k = B.some(b => b.x < x + 60 && b.x + b.w > x - 60) ? .76 : 1; c.save(); c.translate(x, 0); c.scale(k, k); dessGuichet(0, T, x); c.restore(); } // plus petit devant un immeuble, pour ne pas cacher l'enseigne
   // plage
   if (vis(5560, 1500)) {
     for (const x of [5790, 6900]) { c.strokeStyle = '#a8734a'; c.lineWidth = 20; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, 4); c.quadraticCurveTo(x + 10, -140, x + 60, -230); c.stroke(); for (const [a, b] of [[-95, 20], [-70, -48], [10, -76], [84, -44], [100, 24]]) { c.strokeStyle = '#4f9a72'; c.lineWidth = 17; c.beginPath(); c.moveTo(x + 60, -232); c.quadraticCurveTo(x + 60 + a * .6, -262 + b * .5, x + 60 + a, -228 + b); c.stroke(); } }
@@ -1562,6 +1561,7 @@ const render = (ctx, W, H, camx, camy, z, T, o = {}) => {
     if (p.s === 'rock') { rr(p.x, p.y, p.w, 30, [9, 9, 22, 22], '#a99aca'); rr(p.x, p.y, p.w, 9, 5, p.y < -700 ? '#fff' : '#8cc46f'); }
     if (p.s === 'pier') { for (let x = p.x + 14; x < p.x + p.w; x += 78) rr(x, p.y, 13, 64, 3, '#7a4a3a'); rr(p.x, p.y, p.w, 13, 4, '#c98a4f'); for (let x = p.x + 30; x < p.x + p.w; x += 34) li('#96603a', 2, x, p.y + 2, x, p.y + 11); }
   }
+  for (const x of GUICHETS) if (vis(x - 70, 140)) { const k = B.some(b => b.x < x + 60 && b.x + b.w > x - 60) ? .76 : 1; c.save(); c.translate(x, 0); c.scale(k, k); dessGuichet(0, T, x); c.restore(); } // plus petit devant un immeuble, pour ne pas cacher l'enseigne
   // ambiance de nuit ou de soleil couchant, puis lumières
   if (sky.n > .02 && !R) { c.fillStyle = `rgba(24,24,84,${sky.n * .5})`; c.fillRect(L - 9, camy - H / 2 / z - 9, W / z + 18, H / z + 18); }
   if (sky.g > .02 && !R) { c.fillStyle = `rgba(255,120,60,${sky.g * .13})`; c.fillRect(L - 9, camy - H / 2 / z - 9, W / z + 18, H / z + 18); }
