@@ -46,8 +46,9 @@ with sync_playwright() as p:
     assert g.evaluate('jeu.S.cash') < avant, "le cadeau n'est pas payé par celui qui offre"
     g.evaluate('jeu.close(); jeu.boiteSheet(jeu.CLAN[0])'); g.click('text=Déposer 20 poissons')
     g.evaluate("jeu.accueil(); jeu.choisir('chat-1-2')"); g.click('#go'); g.wait_for_timeout(1500)
-    lire = "JSON.parse(localStorage.getItem('chat-1-2'))"; assert len(g.evaluate(lire)['boite']) == 2, 'la boîte aux lettres a perdu des cadeaux'
-    g.evaluate('jeu.close(); jeu.ouvrirBoite(); jeu.close(); jeu.ouvrirBoite()'); v = g.evaluate(lire)
-    assert v['boite'] == [] and len(v['obj']) == 1 and v['cash'] >= voisin['cash'] + 20 and 'cadeau' in v['kids'][0]['log'][0]['t'], 'le cadeau du chaton est perdu'
+    # trois surprises : les 5 poissons de la partie témoin (ancien format), le jouet et les 20 poissons
+    lire = "JSON.parse(localStorage.getItem('chat-1-2'))"; assert len(g.evaluate(lire)['boite']) == 3, 'la boîte aux lettres a perdu des cadeaux'
+    g.evaluate('for (let i = 0; i < 3; i++) { jeu.close(); jeu.ouvrirBoite(); }'); v = g.evaluate(lire)
+    assert v['boite'] == [] and len(v['obj']) == 1 and v['cash'] >= voisin['cash'] + 25 and 'cadeau' in v['kids'][0]['log'][0]['t'], 'le cadeau du chaton est perdu'
     assert not erreurs, erreurs
 print('Tout va bien.')
