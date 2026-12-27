@@ -154,6 +154,16 @@ with sync_playwright() as p:
     # Chaque habit de chaton se voit : aucun dessin vide, aucun prénom de dessin en double
     vides = g.evaluate("""() => { const f = q => { const v = jeu.kidPic({ coat: 'roux', ...q }, 200, 200); return [...v.getContext('2d').getImageData(0, 0, v.width, v.height).data]; }, nu = f({}); return jeu.BABY.filter(b => { const d = f({ [b.k]: b.id }); return d.filter((x, i) => x !== nu[i]).length < 300; }).map(b => b.id); }""")
     assert vides == [] and g.evaluate("new Set(jeu.BABY.map(b => b.id)).size === jeu.BABY.length"), f'habits sans dessin : {vides}'
+    # Au doigt : deux pouces qui se chevauchent écrivent toutes les lettres, le champ reste visible, et chaque appli a son autocollant
+    d = nav.new_context(viewport={'width': 393, 'height': 760}, is_mobile=True, has_touch=True).new_page(); d.on('pageerror', lambda e: erreurs.append(str(e)))
+    d.goto(PAGE); d.wait_for_timeout(1500); d.tap('#go'); d.wait_for_timeout(1500); d.evaluate("jeu.close(); jeu.S.mais = 5; jeu.S.tai = 5; jeu.adopt('roux')"); d.tap('#boxB input'); d.evaluate("document.querySelector('#boxB input').select()"); d.wait_for_timeout(400)
+    doigt = d.context.new_cdp_session(d); touche = lambda t: d.evaluate("t => { const r = document.querySelector(`.clav [data-t='${t}']`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }", t)
+    def poser(quoi, *l): doigt.send('Input.dispatchTouchEvent', {'type': quoi, 'touchPoints': [{**touche(t), 'id': i} for i, t in l]})
+    for a, b in ('lu', 'na'): poser('touchStart', (1, a)); poser('touchStart', (1, a), (2, b)); poser('touchEnd')
+    assert d.evaluate("document.querySelector('#boxB input').value").lower() == 'luna', 'le clavier perd des lettres'
+    assert d.evaluate("() => { const i = document.querySelector('#boxB input'), r = i.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === i; }"), 'le clavier cache ce qu\'on écrit'
+    d.tap(".clav [data-t='ok']"); d.wait_for_timeout(300); assert d.is_visible('#box') and not d.query_selector('.clav'), 'fermer le clavier touche un bouton caché dessous'
+    assert d.evaluate("Object.keys(jeu.DESSIN).length >= 26"), 'des icônes ont disparu'
     # Les animaux perdus : très rares, un à la fois, tous finissent par venir. On les trouve et on les adopte même avec six animaux et sans poissons
     g.evaluate("() => { const j = jeu; j.close(); j.S.perd = { t: 0, k: '', vus: [] }; j.S.cash = 0; j.S.pets = Array.from({ length: 6 }, () => ({ k: 'pou', n: 'Piou', f: 80, j: 90, at: 'maison' })); j.goTo(2400); }")
     g.wait_for_timeout(600); assert g.evaluate("!jeu.CAN && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
