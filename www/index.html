@@ -3535,7 +3535,7 @@ const drawCoeur = () => {
 };
 // Le mari marche avec toi, travaille à la maison, et le couple a besoin d'attention
 const MARI = { x: 0, y: 0, dir: 1, run: 0, ph: 0 }; let mariSay = 0, mariTxt = '', nextMot = 40;
-const placeAmo = () => NPC.forEach(n => { const id = n.amo !== undefined ? n.amo : n.fam !== undefined ? CLAN[n.fam] && 'j:' + CLAN[n.fam].cle : n.id; if (id === undefined) return; const parti = vit() && S.love.i === id; if (parti) { if (n.x > -9000) { n.o = [n.a, n.b]; n.a = n.b = n.x = n.tx = -20000; n.wait = 1e9; } } else if (n.x < -9000 && n.o) { [n.a, n.b] = n.o; n.x = n.tx = (n.a + n.b) / 2; n.wait = 1; } });
+const placeAmo = () => { voisinage(); placeVois(); NPC.forEach(n => { const id = n.amo !== undefined ? n.amo : n.fam !== undefined ? CLAN[n.fam] && 'j:' + CLAN[n.fam].cle : n.id; if (id === undefined) return; const parti = vit() && S.love.i === id; if (parti) { if (n.x > -9000) { n.o = [n.a, n.b]; n.a = n.b = n.x = n.tx = -20000; n.wait = 1e9; } } else if (n.x < -9000 && n.o) { [n.a, n.b] = n.o; n.x = n.tx = (n.a + n.b) / 2; n.wait = 1; } }); };
 const MOTS = ['Tu m\'épates, tu sais ?', 'On rentre bientôt ?', 'Regarde, un pigeon !', 'Tes photos sont belles, mais en vrai c\'est mieux.', 'J\'ai pris un parapluie, au cas où.', 'Donne-moi la patte.', 'Tu veux que je tienne ton téléphone ?', 'J\'ai faim. Toi aussi ?'];
 const coeurStep = dt => {
   const L = S.love; if (!L) return; cadStep(); if (!L.pt && !REC && attendus().length && maisPrete(PLACEK)) { L.pt = 1; WAITING.push({ n: AMOURS[L.i].n, k: AMOURS[L.i].k, t: `: « ${noms(attendus())} ${attendus().length > 1 ? 'peuvent' : 'peut'} venir vivre avec nous ? » Touche pour répondre`, app: 'coeur' }); }
@@ -5177,7 +5177,9 @@ const poseB = (y, W, t, s) => { const p = planDe(s), [a, d] = p.bx || [p.l, p.r]
 const miniCarton = (s, lit) => { boxy(-62, 0, 124, 84); po(CARDL, -62, -84, -96, -112, -54, -84); po(CARDL, 62, -84, 98, -106, 56, -84); rr(-26, -60, 52, 60, [26, 26, 0, 0], lit ? '#ffe39a' : '#5a3a2a'); c.save(); c.translate(0, -26); c.scale(.42, .42); head(s.coat, 'happy', s.wear); c.restore(); rr(44, -26, 70, 26, [12, 14, 4, 4], '#8fb8ff'); for (let i = 0; i < 3; i++) heart(58 + i * 20, -14, 5, '#fff'); li('#8a5a34', 6, -96, 0, -96, -62); rr(-146, -96, 100, 36, 7, '#fff4e6'); label('Chez ' + s.name, -96, -72, 18, '#3a1d3f', 92); };
 // Le reste de la rue, jusqu'au bout : des voisins à qui on peut sonner, et des petits jardins où on joue. Tout est collé, jamais de place vide
 const SUITEV = ['petit', 0, 'tour', 'petit', 1, 'bas', 'petit', 2, 'tour', 3, 'petit', 'bas', 4, 'petit', 'tour', 5, 'petit', 'bas', 'petit', 'tour', 'petit', 'bas'];
-const VOISINS = Object.keys(GENS).filter(id => { const q = GENS[id].npc; return q && !q.says && !q.kids; }).slice(0, SUITEV.filter(isNaN).length).map((id, i) => ({ id, name: GENS[id].n, coat: GENS[id].coat, wear: GENS[id].wear, fac: (i * 3 + 1) % 7, mais: 2, own: [], boite: [], bout: null, kids: i % 3 ? [] : [{ n: '', coat: CK[i % CK.length], top: '', head: '', at: 'maison' }] }));
+const NVOIS = SUITEV.filter(isNaN).length;
+// Les huit derniers sont en réserve : ils prennent la maison de ceux qui sont partis vivre chez un joueur
+const VOISINS = Object.keys(GENS).filter(id => { const q = GENS[id].npc; return q && !q.says && !q.kids; }).slice(0, NVOIS + 8).map((id, i) => ({ id, name: GENS[id].n, coat: GENS[id].coat, wear: GENS[id].wear, fac: (i * 3 + 1) % 7, mais: 2, own: [], boite: [], bout: null, kids: i % 3 ? [] : [{ n: '', coat: CK[i % CK.length], top: '', head: '', at: 'maison' }] }));
 const JARDQ = [
   { n: 'Le trampoline', t: 'Sauter sur le trampoline', o: { k: 'jauge', q: 'Touche quand la patte est dans le vert, et saute jusqu\'aux nuages !' } },
   { n: 'Les grillades', t: 'Tenir les grillades', sert: 1 },
@@ -5190,9 +5192,10 @@ const jeuJardin = i => { const q = JARDQ[i], k = 'jq' + i, fin = (e, b) => { if 
 const GRIL = [(x, y) => { li('#a8734a', 4, x - 26, y, x + 26, y); po('#6cc7e0', x - 18, y, x - 2, y - 11, x + 14, y, x - 2, y + 11); po('#4fa3c7', x + 11, y, x + 24, y - 9, x + 24, y + 9); ci(x - 9, y - 3, 2.500, '#3a1d3f'); }, (x, y) => { rr(x - 24, y - 7, 48, 14, 7, '#c9553f'); for (const a of [-12, 0, 12]) li('#8c2f2a', 3, x + a - 3, y - 5, x + a + 3, y + 5); }, (x, y) => { li('#a8734a', 4, x - 28, y, x + 28, y); [['#e2404f', -16], ['#ffc83d', 0], ['#5da866', 16]].forEach(([f, a]) => ci(x + a, y, 9, f)); }];
 let VOIS = [];
 // Où tombent les voisins : de la dernière maison des joueurs jusqu'au bout de la rue
-const voisinage = () => { const g = rangee()[0]; let x = g.x + g.p.l, n = 0; VOIS = []; for (const q of SUITEV) { if (x < WMIN - 80) break; const v = typeof q === 'string' ? { ...VOISINS[n++], plan: q } : null, { l, r } = v ? PLANS[q] : { l: -180, r: 180 }; VOIS.push({ v, j: q, l, r, x: x - r }); x += l - r; } };
+const chezJoueur = id => [MOIS || S, ...CLAN].some(s => s.love && s.love.i === id && (s.love.st > 2 || s.love.ens));
+const voisinage = () => { const g = rangee()[0], res = VOISINS.slice(NVOIS).filter(v => !chezJoueur(v.id)), hab = VOISINS.slice(0, NVOIS).map(v => chezJoueur(v.id) ? res.shift() : v); let x = g.x + g.p.l, n = 0; VOIS = []; for (const q of SUITEV) { if (x < WMIN - 80) break; const v = typeof q === 'string' ? { ...hab[n++], plan: q } : null, { l, r } = v ? PLANS[q] : { l: -180, r: 180 }; VOIS.push({ v, j: q, l, r, x: x - r }); x += l - r; } };
 const placeVois = () => { for (const s of SPOTS) if (s.vois !== undefined) { const q = VOIS.find(q => q.v && q.v.id === s.vois || !q.v && q.j === s.vois); s.x = q ? q.x : -99999; } };
-for (const v of VOISINS) SPOTS.push({ id: 'sonv', vois: v.id, x: -99999, h: 0, if: () => !(vit() && S.love.i === v.id), t: 'Sonner chez ' + v.name, f: () => rencontre(v.id) });
+for (const v of VOISINS) SPOTS.push({ id: 'sonv', vois: v.id, x: -99999, h: 0, t: 'Sonner chez ' + v.name, f: () => rencontre(v.id) });
 JARDQ.forEach((q, i) => SPOTS.push({ id: 'jarq', vois: i, x: -99999, h: 0, t: q.t, f: () => jeuJardin(i) }));
 const jardinQ = (i, T) => {
   murC(-180, 360, 96, '#8fc46f'); for (let j = 0; j < 10; j++) ci(-164 + j * 36, -94, 24, j % 2 ? '#5da866' : '#7cbf62', 18); for (let j = 0; j < 12; j++) ci(-166 + j * 30, -50 - j % 3 * 14, 5, ['#ff8fb0', '#ffc83d', '#fff'][j % 3]);

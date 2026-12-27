@@ -98,6 +98,12 @@ with sync_playwright() as p:
     g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS[0].x)"); g.wait_for_timeout(400); assert 'Sonner chez' in g.evaluate(bouton), 'on ne peut pas sonner chez le voisin'
     for i in range(6):
         g.evaluate('i => { jeu.close(); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'jardin sans jeu : {i}'
+    # L'amoureux qui vit chez un joueur n'a plus sa maison : un autre voisin la prend, et il la retrouve après une séparation
+    r = g.evaluate("""() => { const j = jeu, S = j.S, noms = () => j.VOIS.filter(q => q.v).map(q => q.v.id), o = S.love, a = noms(), id = a[4], porte = () => j.SPOTS.find(s => s.vois === id).x > -9000, l = { i: id, p: 100, st: 2, at: 'ville', j: 90 }, r = [];
+      S.love = { ...l }; j.placeHome(); r.push(noms().join() === a.join()); S.love.st = 3; S.love.at = 'maison'; j.save(); j.load(JSON.parse(localStorage.getItem(j.KEY))); j.placeHome(); let b = noms(); r.push(!b.includes(id) && b.length === a.length && new Set(b).size === b.length && b.every((n, i) => i === 4 || n === a[i]) && !porte());
+      j.close(); j.seSeparer(); [...document.querySelectorAll('#boxB button')].find(x => /on se sépare/.test(x.textContent)).click(); r.push(noms().join() === a.join() && porte());
+      j.CLAN[0].love = { ...l, st: 3 }; j.placeHome(); r.push(!noms().includes(id) && !porte()); j.CLAN[0].love = null; j.S.love = o; j.placeHome(); j.close(); return r; }""")
+    assert r == [True] * 4, f'maison de l\'amoureux : {r}'
     # Un animal qui n'est pas un chat ne dit jamais qu'il en est un
     r = g.evaluate("""() => { const j = jeu, mal = []; for (const id in j.GENS) { const q = j.GENS[id]; if (!j.animal(q)) continue; j.close(); j.rencontre(id); const b = document.querySelector('#boxB'); [...b.querySelectorAll('button')].find(x => /dans la vie/.test(x.textContent)).click(); if (/un chat (qui|très|un peu|toujours)/i.test(b.textContent) || !b.textContent.includes('Je suis ' + j.animal(q))) mal.push(q.n + ' : ' + b.textContent); } j.close(); return mal; }""")
     assert not r, f'des animaux se prennent pour des chats : {r}'
