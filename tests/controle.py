@@ -106,5 +106,15 @@ with sync_playwright() as p:
     g.evaluate('jeu.close(); jeu.tousGrands()'); clic('Chacun sa maison'); g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500)
     assert g.evaluate("!jeu.S.kids.length && !jeu.S.papi.length && jeu.S.grands.length === 3 && jeu.S.grands.every((k, i) => k.gx && jeu.GENS['g:' + i].n === k.n && !jeu.gensAimable('g:' + i))"), 'les chatons devenus grands sont perdus'
     assert not g.is_visible('#kidbar'), 'les chatons partis restent en haut'
+    # Au doigt : deux pouces qui se chevauchent écrivent toutes les lettres, le champ reste visible, et chaque appli a son autocollant
+    d = nav.new_context(viewport={'width': 393, 'height': 760}, is_mobile=True, has_touch=True).new_page(); d.on('pageerror', lambda e: erreurs.append(str(e)))
+    d.goto(PAGE); d.wait_for_timeout(1500); d.tap('#go'); d.wait_for_timeout(1500); d.evaluate("jeu.close(); jeu.S.mais = 5; jeu.S.tai = 5; jeu.adopt('roux')"); d.tap('#boxB input'); d.evaluate("document.querySelector('#boxB input').select()"); d.wait_for_timeout(400)
+    doigt = d.context.new_cdp_session(d); touche = lambda t: d.evaluate("t => { const r = document.querySelector(`.clav [data-t='${t}']`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }", t)
+    def poser(quoi, *l): doigt.send('Input.dispatchTouchEvent', {'type': quoi, 'touchPoints': [{**touche(t), 'id': i} for i, t in l]})
+    for a, b in ('lu', 'na'): poser('touchStart', (1, a)); poser('touchStart', (1, a), (2, b)); poser('touchEnd')
+    assert d.evaluate("document.querySelector('#boxB input').value").lower() == 'luna', 'le clavier perd des lettres'
+    assert d.evaluate("() => { const i = document.querySelector('#boxB input'), r = i.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === i; }"), 'le clavier cache ce qu\'on écrit'
+    d.tap(".clav [data-t='ok']"); d.wait_for_timeout(300); assert d.is_visible('#box') and not d.query_selector('.clav'), 'fermer le clavier touche un bouton caché dessous'
+    assert d.evaluate("Object.keys(jeu.DESSIN).length >= 26"), 'des icônes ont disparu'
     assert not erreurs, erreurs
 print('Tout va bien.')
