@@ -116,6 +116,28 @@ with sync_playwright() as p:
     g.evaluate('jeu.close(); jeu.tousGrands()'); clic('Chacun sa maison'); g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500)
     assert g.evaluate("!jeu.S.kids.length && !jeu.S.papi.length && jeu.S.grands.length === 3 && jeu.S.grands.every((k, i) => k.gx && jeu.GENS['g:' + i].n === k.n && !jeu.gensAimable('g:' + i))"), 'les chatons devenus grands sont perdus'
     assert not g.is_visible('#kidbar'), 'les chatons partis restent en haut'
+    # L'amoureux qui vit avec nous : il travaille, on le voit à l'école, il partage les impôts, et rien ne part tout seul
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.K = (n, at, tab) => ({ n, coat: 'roux', at, top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab, tabEc: 0, ote: 0, ecr: 0, lim: 60, bloc: 1 });
+      window.avance = (n, stop) => { for (let i = 0; i < n * 10; i++) { j.step(.1); if (stop()) return 1; } return 0; };
+      S.jour = 5; S.vac0 = 4; S.loi = S.vote = null; S.imp = []; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 0)]; S.tod = .03; S.cash = 100; j.goTo(j.rm('ecol').door); }""")
+    assert g.evaluate("avance(30, () => { const r = jeu.S.love.tr; return r && r.q === 'ecole' && jeu.posA(r).la > .5; })"), "on ne le voit pas arriver à l'école"
+    assert g.evaluate("Math.abs(jeu.ouA() - jeu.P.x) < 200 && jeu.S.kids.every(k => k.at === 'papa')"), "il dépose les chatons sans qu'on le voie"
+    assert g.evaluate("avance(60, () => jeu.S.love.bou != null) && jeu.S.kids.every(k => k.at === 'ecole') && jeu.TRV.includes(jeu.S.love.bou)"), 'il ne va pas laver les vitres'
+    assert g.evaluate("avance(200, () => jeu.S.kids.every(k => k.at === 'maison'))"), "il ne ramène pas les chatons de l'école"
+    r = g.evaluate("() => { const j = jeu, S = j.S, c = S.cash; S.loi = S.vote = null; j.newDay(); const p = S.cash - c; S.imp = [{ j: 5, t: 19, l: [['Loyer', 19]] }]; S.cash = 50; j.close(); j.payerImp(); return p; }"); clic('Payer ma moitié')
+    assert r == 10 and g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [40, 0], f'sa paye ou le partage des impôts est faux : {r}'
+    # Ses services : il demande, on accepte, et il remercie quand c'est vraiment fait
+    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .2; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
+    assert g.evaluate("avance(60, () => jeu.S.love.dem && jeu.S.love.dem.k === 'venir')"), 'il ne demande jamais rien'
+    g.evaluate('jeu.ouiA()'); clic('À pied'); assert g.evaluate("jeu.S.love.at === 'maison' && Math.abs(jeu.P.x - 300) < 60"), 'on se téléporte à son travail'
+    g.evaluate('jeu.goTo(2395)'); assert g.evaluate("avance(2, () => jeu.S.love.at === 'moi' && !jeu.S.love.dem)"), 'il ne rentre pas avec nous'
+    # Un chaton sans écran n'appelle jamais : un frère ou une sœur, sinon l'école
+    g.evaluate("() => { const S = jeu.S; jeu.close(); S.love = null; S.kids = [K('Un', 'ecole', 0), K('Deux', 'maison', 1)]; S.kids[0].t0 = S.clock - 100; S.kids[0].t = S.clock - 1; }")
+    assert g.evaluate("(() => { const a = jeu.quiAppelle().i; jeu.S.kids.pop(); return [a, jeu.quiAppelle().i.slice(0, 2)]; })()") == ['k:Deux', 'p:'], 'un chaton sans écran appelle encore'
+    # Chaque question de la liste a de vraies réponses, et une réponse ne repose pas une question sans réponse
+    assert g.evaluate("jeu.QR.every(q => q.length > 2 && q.slice(1).every(a => a[0] && a[1]))"), 'une question sans vraie réponse'
+    r = g.evaluate("""() => { const j = jeu, S = j.S; S.kids = []; S.own = S.own.filter(i => i !== 'foulr'); S.love = { i: 0, p: 90, st: 1, at: 'ville', j: 80, cad: { c: 'rouge', t: 0 } }; j.step(.05); j.ouvreCad(); return [S.own.includes('foulr'), S.love.cad]; }""")
+    assert r == [True, None], 'le cadeau rouge est perdu'
     # Famille recomposée : on le sait avant, ses chatons arrivent après le mariage, aucun des nôtres ne disparaît, et ils repartent avec lui
     amour = """([n, mais]) => { const j = jeu, S = j.S, k = i => ({ n: ['Un', 'Deux', 'Timbre', 'Quatre'][i], coat: 'roux', at: i ? 'maison' : 'ecole', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecom', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1, t0: S.clock, t: S.clock + 500 });
       j.close(); S.beaux = {}; S.papi = []; S.grands = []; S.adr = 0; S.guest = null; S.mais = mais; S.tai = mais; S.kids = [0, 1, 2, 3].slice(0, n).map(k); S.love = { i: %d, p: 100, st: 2, at: 'ville', j: 90 }; S.co = {}; }"""
