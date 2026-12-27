@@ -178,5 +178,13 @@ with sync_playwright() as p:
     for x in (-4000, 700, 6700, 20000, 42000, 62000): assert g.evaluate("x => { jeu.goTo(x); jeu.placeCan(); const c = jeu.CAN.x; return c > 300 && c < 62200 && Math.abs(c - Math.min(61800, Math.max(600, x))) < 5000 && !jeu.SPOTS.some(s => Math.abs(s.x - c) < 80); }", x), f'animal perdu introuvable depuis {x}'
     g.evaluate('jeu.goTo(2400); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     assert g.evaluate("[jeu.S.pets.filter(q => q.k === 'can').length, jeu.S.pets.length, jeu.CAN && jeu.CAN.q.id]") == [1, 7, 'ecu'], 'un animal trouvé ou perdu a disparu'
+    # La photo de classe : une fois tous les 56 jours, jamais juste après une autre, et l'appli annonce la bonne date
+    photos = "() => Array.from({ length: 168 }, (_, d) => d).filter(d => (jeu.evDu(jeu.S.jour + d) || [])[0] === 'photo')"
+    g.evaluate("() => { const S = jeu.S; S.phc = []; S.jour = 100; S.vac0 = 94; }"); r = g.evaluate(photos)
+    assert r == [9, 65, 121], f'la photo de classe revient trop souvent : {r}'
+    g.evaluate("() => { jeu.S.phc = [{ i: '', j: 101, t: 'École' }]; }"); assert g.evaluate(photos) == [65, 121], 'une photo de classe revient juste après une autre'
+    assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
+    g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
+    assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
     assert not erreurs, erreurs
 print('Tout va bien.')
