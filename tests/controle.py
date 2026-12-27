@@ -98,6 +98,12 @@ with sync_playwright() as p:
     g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS[0].x)"); g.wait_for_timeout(400); assert 'Sonner chez' in g.evaluate(bouton), 'on ne peut pas sonner chez le voisin'
     for i in range(6):
         g.evaluate('i => { jeu.close(); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'jardin sans jeu : {i}'
+    # L'amoureux qui vit chez un joueur n'a plus sa maison : un autre voisin la prend, et il la retrouve après une séparation
+    r = g.evaluate("""() => { const j = jeu, S = j.S, noms = () => j.VOIS.filter(q => q.v).map(q => q.v.id), o = S.love, a = noms(), id = a[4], porte = () => j.SPOTS.find(s => s.vois === id).x > -9000, l = { i: id, p: 100, st: 2, at: 'ville', j: 90 }, r = [];
+      S.love = { ...l }; j.placeHome(); r.push(noms().join() === a.join()); S.love.st = 3; S.love.at = 'maison'; j.save(); j.load(JSON.parse(localStorage.getItem(j.KEY))); j.placeHome(); let b = noms(); r.push(!b.includes(id) && b.length === a.length && new Set(b).size === b.length && b.every((n, i) => i === 4 || n === a[i]) && !porte());
+      j.close(); j.seSeparer(); [...document.querySelectorAll('#boxB button')].find(x => /on se sépare/.test(x.textContent)).click(); r.push(noms().join() === a.join() && porte());
+      j.CLAN[0].love = { ...l, st: 3 }; j.placeHome(); r.push(!noms().includes(id) && !porte()); j.CLAN[0].love = null; j.S.love = o; j.placeHome(); j.close(); return r; }""")
+    assert r == [True] * 4, f'maison de l\'amoureux : {r}'
     # Un animal qui n'est pas un chat ne dit jamais qu'il en est un
     r = g.evaluate("""() => { const j = jeu, mal = []; for (const id in j.GENS) { const q = j.GENS[id]; if (!j.animal(q)) continue; j.close(); j.rencontre(id); const b = document.querySelector('#boxB'); [...b.querySelectorAll('button')].find(x => /dans la vie/.test(x.textContent)).click(); if (/un chat (qui|très|un peu|toujours)/i.test(b.textContent) || !b.textContent.includes('Je suis ' + j.animal(q))) mal.push(q.n + ' : ' + b.textContent); } j.close(); return mal; }""")
     assert not r, f'des animaux se prennent pour des chats : {r}'
@@ -189,8 +195,16 @@ with sync_playwright() as p:
     g.evaluate("jeu.S.kids.forEach(k => k.at = 'maison'); jeu.S.love.at = 'maison'; jeu.S.love.bou = jeu.S.love.tr = null; jeu.S.tod = .05; jeu.close()"); assert not g.evaluate("avance(5, () => jeu.S.love.bou != null || jeu.S.love.tr)"), "l'amoureux travaille pendant son congé"
     g.evaluate("jeu.jobSheet(jeu.JOBS[0])"); assert g.evaluate("/en congé/.test(document.querySelector('#boxB').textContent) && !/Travailler \\(/.test(document.querySelector('#boxB').textContent)"), 'on travaille pendant un congé'
     for a in g.evaluate("Object.keys(jeu.CONGA)"):
-        g.evaluate("a => { jeu.close(); jeu.jouerC(a); }", a); g.wait_for_timeout(200); assert g.evaluate("!!document.querySelector('#boxB canvas') && jeu.famC().k.length === 2 && jeu.famC().a"), f'activité sans la famille : {a}'
+        g.evaluate("a => { jeu.close(); jeu.jouerC(a); }", a); g.wait_for_timeout(200); assert g.evaluate("!!document.querySelector('#box canvas') && jeu.famC().k.length === 2 && jeu.famC().a"), f'activité sans la famille : {a}'
     r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash; S.love = null; j.newDay(); const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
     assert r == [10, 3], f'congé mal payé, ou pas rendu à la rentrée : {r}'
+    # La photo de classe : une fois tous les 56 jours, jamais juste après une autre, et l'appli annonce la bonne date
+    photos = "() => Array.from({ length: 168 }, (_, d) => d).filter(d => (jeu.evDu(jeu.S.jour + d) || [])[0] === 'photo')"
+    g.evaluate("() => { const S = jeu.S; S.phc = []; S.jour = 100; S.vac0 = 94; }"); r = g.evaluate(photos)
+    assert r == [9, 65, 121], f'la photo de classe revient trop souvent : {r}'
+    g.evaluate("() => { jeu.S.phc = [{ i: '', j: 101, t: 'École' }]; }"); assert g.evaluate(photos) == [65, 121], 'une photo de classe revient juste après une autre'
+    assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
+    g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
+    assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
     assert not erreurs, erreurs
 print('Tout va bien.')
