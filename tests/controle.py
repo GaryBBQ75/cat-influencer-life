@@ -178,5 +178,19 @@ with sync_playwright() as p:
     for x in (-4000, 700, 6700, 20000, 42000, 62000): assert g.evaluate("x => { jeu.goTo(x); jeu.placeCan(); const c = jeu.CAN.x; return c > 300 && c < 62200 && Math.abs(c - Math.min(61800, Math.max(600, x))) < 5000 && !jeu.SPOTS.some(s => Math.abs(s.x - c) < 80); }", x), f'animal perdu introuvable depuis {x}'
     g.evaluate('jeu.goTo(2400); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     assert g.evaluate("[jeu.S.pets.filter(q => q.k === 'can').length, jeu.S.pets.length, jeu.CAN && jeu.CAN.q.id]") == [1, 7, 'ecu'], 'un animal trouvé ou perdu a disparu'
+    # Les vacances s'annoncent avant de commencer ; trois congés par période, payés, sans boulot, et l'amoureux pose les mêmes jours
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.avance = (n, stop) => { for (let i = 0; i < n * 10; i++) { j.step(.1); if (stop()) return 1; } return 0; };
+      S.kids = ['Un', 'Deux'].map(n => ({ n, coat: 'roux', at: 'maison', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 })); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.vac0 = 0; S.jour = 8; S.evc = 8; S.evv = 8; S.tod = .2; S.jobs = {}; S.loi = S.vote = null;
+      S.cong = { j: [], a: -1, f: { j: -1, l: [] } }; j.APPELS.length = 0; j.goTo(3980); j.step(.1); }""")
+    assert g.evaluate("/dans deux jours/.test(jeu.S.mots[0].t)"), "les vacances ne s'annoncent pas à l'avance"
+    g.evaluate("jeu.S.jour = jeu.S.evc = 9; jeu.S.tod = .41"); assert g.evaluate("avance(5, () => jeu.SONNE && /Demain, ce sont les vacances/.test(jeu.SONNE.txt))"), "personne n'appelle la veille des vacances"
+    r = g.evaluate("() => { const j = jeu, S = j.S, n = j.poserVac(), t = [n, j.resteC(), j.poserC(13), S.cong.j.join()]; j.newDay(); return [...t, j.enConge()]; }")
+    assert r == [3, 0, 0, '10,11,12', True], f'les congés sont mal comptés : {r}'
+    g.evaluate("jeu.S.kids.forEach(k => k.at = 'maison'); jeu.S.love.at = 'maison'; jeu.S.love.bou = jeu.S.love.tr = null; jeu.S.tod = .05; jeu.close()"); assert not g.evaluate("avance(5, () => jeu.S.love.bou != null || jeu.S.love.tr)"), "l'amoureux travaille pendant son congé"
+    g.evaluate("jeu.jobSheet(jeu.JOBS[0])"); assert g.evaluate("/en congé/.test(document.querySelector('#boxB').textContent) && !/Travailler \\(/.test(document.querySelector('#boxB').textContent)"), 'on travaille pendant un congé'
+    for a in g.evaluate("Object.keys(jeu.CONGA)"):
+        g.evaluate("a => { jeu.close(); jeu.jouerC(a); }", a); g.wait_for_timeout(200); assert g.evaluate("!!document.querySelector('#boxB canvas') && jeu.famC().k.length === 2 && jeu.famC().a"), f'activité sans la famille : {a}'
+    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash; S.love = null; j.newDay(); const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
+    assert r == [10, 3], f'congé mal payé, ou pas rendu à la rentrée : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
