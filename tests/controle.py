@@ -35,14 +35,14 @@ with sync_playwright() as p:
     g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
     # Publier rapporte des poissons, et n'efface pas le message du loyer
-    r = g.evaluate("""() => { const j = jeu; j.S.loi = null; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
+    r = g.evaluate("""() => { const j = jeu; j.S.loi = j.S.vote = null; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du loyer disparaît après une photo'
-    # (la loi « Pas de loyer » est tirée au hasard : on l'enlève pour ces essais)
+    # (la loi « Pas de loyer » est tirée au hasard, et le vote en cours peut la choisir : on enlève les deux pour ces essais)
     # Le loyer ne part plus tout seul : il attend au Bureau des impôts, et on le paye là-bas
     clic = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
-    r = g.evaluate("() => { const j = jeu; j.S.loi = null; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
+    r = g.evaluate("() => { const j = jeu; j.S.loi = j.S.vote = null; j.S.imp = []; j.S.jour = 9; const c = j.S.cash; j.newDay(); return [j.S.cash - c, j.S.imp.length, j.S.imp[0].t]; }")
     assert r[0] == 0 and r[1] == 1 and r[2] > 0, 'le loyer part encore tout seul'
     g.evaluate("jeu.close(); jeu.S.cash = 500; jeu.payerImp()"); g.evaluate(clic, 'Payer cette feuille')
     assert g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [500 - r[2], 0], 'les impôts ne se payent pas au bureau'
@@ -116,5 +116,21 @@ with sync_playwright() as p:
     g.evaluate('jeu.close(); jeu.tousGrands()'); clic('Chacun sa maison'); g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1500)
     assert g.evaluate("!jeu.S.kids.length && !jeu.S.papi.length && jeu.S.grands.length === 3 && jeu.S.grands.every((k, i) => k.gx && jeu.GENS['g:' + i].n === k.n && !jeu.gensAimable('g:' + i))"), 'les chatons devenus grands sont perdus'
     assert not g.is_visible('#kidbar'), 'les chatons partis restent en haut'
+    # Famille recomposée : on le sait avant, ses chatons arrivent après le mariage, aucun des nôtres ne disparaît, et ils repartent avec lui
+    amour = """([n, mais]) => { const j = jeu, S = j.S, k = i => ({ n: ['Un', 'Deux', 'Timbre', 'Quatre'][i], coat: 'roux', at: i ? 'maison' : 'ecole', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecom', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1, t0: S.clock, t: S.clock + 500 });
+      j.close(); S.beaux = {}; S.papi = []; S.grands = []; S.adr = 0; S.guest = null; S.mais = mais; S.tai = mais; S.kids = [0, 1, 2, 3].slice(0, n).map(k); S.love = { i: %d, p: 100, st: 2, at: 'ville', j: 90 }; S.co = {}; }"""
+    noces = "() => { jeu.close(); jeu.S.love.st = 2; jeu.marier(0); }"; texte = "document.querySelector('#boxB').textContent.replace(/\\u00a0/g, ' ')"; qui = "jeu.S.kids.map(k => k.n).join()"
+    g.evaluate(amour % 0, [4, 5]); g.evaluate('jeu.parler(0)'); assert 'a déjà deux chatons : Mie et Levain' in g.evaluate(texte), "on ne sait pas qu'il a des chatons"
+    g.evaluate(noces); g.wait_for_timeout(5500); assert g.evaluate(qui) == 'Un,Deux,Timbre,Quatre,Mie,Levain' and 'Mie et Levain viennent vivre' in g.evaluate(texte), 'famille mal réunie'
+    g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000); assert g.evaluate(qui) == 'Un,Deux,Timbre,Quatre,Mie,Levain', 'la famille est perdue après avoir fermé le jeu'
+    g.evaluate("jeu.S.kids[4].top = 'pylun'; jeu.S.papi.push(jeu.S.kids.pop()); jeu.close(); jeu.seSeparer()"); assert 'Mie et Levain repartent' in g.evaluate(texte) and 'Un, Deux, Timbre et Quatre restent' in g.evaluate(texte).replace('Timbre, Quatre', 'Timbre et Quatre'), 'la séparation ne prévient pas'
+    clic('on se sépare'); assert g.evaluate(qui) == 'Un,Deux,Timbre,Quatre' and not g.evaluate('jeu.S.papi.length') and g.evaluate("jeu.petitsA(0).map(k => k.n + k.top).join()") == 'Miepylun,Levainpate', 'séparation : les chatons se mélangent'
+    # Même prénom : les deux chatons restent différents. Maison trop petite : ils attendent leur chambre
+    g.evaluate(amour % 4, [3, 5]); g.evaluate(noces); g.wait_for_timeout(5500); assert g.evaluate(qui) == "Un,Deux,Timbre,P'tit Timbre", 'deux chatons ont le même prénom'
+    g.evaluate(amour % 8, [0, 1]); g.evaluate(noces); g.wait_for_timeout(5500); assert g.evaluate(qui) == '' and g.evaluate("jeu.petitsA(8).length") == 1, 'un chaton arrive sans chambre'
+    g.evaluate("jeu.S.mais = jeu.S.tai = 5; jeu.close(); jeu.parler(8)"); clic('Accueillir Mousse'); assert g.evaluate(qui) == 'Mousse', 'le chaton attend toujours'
+    # Chaque habit de chaton se voit : aucun dessin vide, aucun prénom de dessin en double
+    vides = g.evaluate("""() => { const f = q => { const v = jeu.kidPic({ coat: 'roux', ...q }, 200, 200); return [...v.getContext('2d').getImageData(0, 0, v.width, v.height).data]; }, nu = f({}); return jeu.BABY.filter(b => { const d = f({ [b.k]: b.id }); return d.filter((x, i) => x !== nu[i]).length < 300; }).map(b => b.id); }""")
+    assert vides == [] and g.evaluate("new Set(jeu.BABY.map(b => b.id)).size === jeu.BABY.length"), f'habits sans dessin : {vides}'
     assert not erreurs, erreurs
 print('Tout va bien.')
