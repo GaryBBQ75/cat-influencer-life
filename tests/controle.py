@@ -132,5 +132,19 @@ with sync_playwright() as p:
     # Chaque habit de chaton se voit : aucun dessin vide, aucun prénom de dessin en double
     vides = g.evaluate("""() => { const f = q => { const v = jeu.kidPic({ coat: 'roux', ...q }, 200, 200); return [...v.getContext('2d').getImageData(0, 0, v.width, v.height).data]; }, nu = f({}); return jeu.BABY.filter(b => { const d = f({ [b.k]: b.id }); return d.filter((x, i) => x !== nu[i]).length < 300; }).map(b => b.id); }""")
     assert vides == [] and g.evaluate("new Set(jeu.BABY.map(b => b.id)).size === jeu.BABY.length"), f'habits sans dessin : {vides}'
+    # Les animaux perdus : très rares, un à la fois, tous finissent par venir. On les trouve et on les adopte même avec six animaux et sans poissons
+    g.evaluate("() => { const j = jeu; j.close(); j.S.perd = { t: 0, k: '', vus: [] }; j.S.cash = 0; j.S.pets = Array.from({ length: 6 }, () => ({ k: 'pou', n: 'Piou', f: 80, j: 90, at: 'maison' })); j.goTo(2400); }")
+    g.wait_for_timeout(600); assert g.evaluate("!jeu.CAN && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
+    vus = []
+    for tour in range(6):
+        g.evaluate("jeu.close(); jeu.goTo(2400); jeu.S.perd.t = 1"); g.wait_for_timeout(400); vus.append(g.evaluate("jeu.S.perd.k")); g.evaluate('jeu.chercherCan()')
+        assert g.evaluate("jeu.S.way.x === jeu.CAN.x"), 'la flèche ne mène pas à l\'animal perdu'
+        g.evaluate('jeu.goTo(jeu.CAN.x)'); g.wait_for_timeout(500); assert 'Aider un' in g.evaluate("document.querySelector('#bDo').textContent"), 'on ne peut pas aider l\'animal perdu'
+        g.evaluate('jeu.act()'); clic("L'adopter" if vus[-1] == 'can' else 'rentrer à la maison'); assert g.evaluate("!jeu.CAN && !jeu.S.perd.k && jeu.S.perd.t > jeu.S.clock + 1500"), 'le suivant vient trop vite'
+    assert sorted(vus) == sorted(g.evaluate("jeu.PERDUS.map(q => q.id)")), f'un animal perdu ne vient jamais : {vus}'
+    g.evaluate("jeu.close(); jeu.S.perd.k = 'ecu'")
+    for x in (-4000, 700, 6700, 20000, 42000, 62000): assert g.evaluate("x => { jeu.goTo(x); jeu.placeCan(); const c = jeu.CAN.x; return c > 300 && c < 62200 && Math.abs(c - Math.min(61800, Math.max(600, x))) < 5000 && !jeu.SPOTS.some(s => Math.abs(s.x - c) < 80); }", x), f'animal perdu introuvable depuis {x}'
+    g.evaluate('jeu.goTo(2400); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
+    assert g.evaluate("[jeu.S.pets.filter(q => q.k === 'can').length, jeu.S.pets.length, jeu.CAN && jeu.CAN.q.id]") == [1, 7, 'ecu'], 'un animal trouvé ou perdu a disparu'
     assert not erreurs, erreurs
 print('Tout va bien.')
