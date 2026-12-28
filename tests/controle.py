@@ -34,6 +34,11 @@ with sync_playwright() as p:
     g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' not in g.evaluate(bouton), 'un piano invisible'
     g.evaluate("jeu.CLAN[0].own.push('d_piano')"); g.evaluate(piano); g.wait_for_timeout(400); assert 'piano' in g.evaluate(bouton), "le piano de l'autre joueur ne marche pas"
     assert g.evaluate("localStorage.getItem('chat-1-2')") == voisin, "la partie de l'autre joueur a changé"
+    # Changer de joueur depuis le jeu : on arrive dans la bonne partie, et celle qu'on quitte est gardée
+    g.evaluate("() => { jeu.close(); jeu.S.cash = 4444; }"); g.click('#bQui'); g.wait_for_timeout(300); g.click('text=Jouer avec Voisin'); g.wait_for_timeout(900)
+    assert g.evaluate("[jeu.KEY, jeu.S.name, jeu.mode, JSON.parse(localStorage.getItem('chat-1')).cash >= 4400]") == ['chat-1-2', 'Voisin', 'play', True], 'changer de joueur se trompe de partie'
+    g.evaluate("jeu.close(); jeu.passerA('chat-1')"); g.wait_for_timeout(900); assert g.evaluate("[jeu.KEY, jeu.S.name, jeu.S.cash >= 4400]") == ['chat-1', 'Minou', True], 'on ne retrouve pas sa partie'
+    g.evaluate("k => localStorage.setItem('chat-1-2', k)", voisin); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     # Publier rapporte des poissons, et n'efface pas le message du loyer
     r = g.evaluate("""() => { const j = jeu; j.S.loi = j.S.vote = null; j.S.jour = 9; j.newDay(); const c0 = j.S.cash, cv = document.createElement('canvas'); cv.width = 480; cv.height = 600;
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => /loyer/.test(n.t))]; }""")
@@ -105,6 +110,8 @@ with sync_playwright() as p:
     # L'œuf poilu : on le pond, il chauffe tout seul et quand on le couve, il prévient, il éclot, et il survit à la fermeture du jeu
     r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = S.tai = 5; S.kids = []; S.oeuf = null; S.cash = 50; j.pondre('gris'); [...document.querySelectorAll('#boxB button')].find(b => /Pondre mon œuf/.test(b.textContent)).click(); return [S.oeuf.c, S.oeuf.h, S.cash]; }""")
     assert r == ['gris', 0, 50], f"l'œuf n'est pas pondu : {r}"
+    # Un œuf ne coûte jamais rien, même le quatrième
+    assert g.evaluate("() => { const j = jeu, S = j.S, o = S.oeuf, k = S.kids; let ok = 1; for (let n = 0; n < 4; n++) { j.close(); S.oeuf = null; S.kids = Array.from({ length: n }, (_, i) => ({ n: 'K' + i, coat: 'roux' })); S.cash = 0; j.pondre('gris'); [...document.querySelectorAll('#boxB button')].find(b => /Pondre mon œuf/.test(b.textContent)).click(); ok = ok && S.oeuf && S.cash === 0; } j.close(); S.oeuf = o; S.kids = k; S.cash = 50; return !!ok; }"), 'un œuf poilu coûte des poissons'
     g.evaluate('jeu.close(); jeu.oeufStep(60); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800); assert g.evaluate('jeu.S.oeuf.h') > 10, "l'œuf est perdu après avoir fermé le jeu"
     g.evaluate('jeu.close(); jeu.S.oeuf.h = 100; jeu.oeufStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => n.n === 'Ton œuf poilu')"), "l'œuf ne prévient pas"
     g.evaluate("jeu.close(); jeu.adopt(jeu.S.oeuf.c)"); g.evaluate(clic, 'son prénom'); assert g.evaluate("[jeu.S.oeuf, jeu.S.kids.length, jeu.S.kids[0].coat]") == [None, 1, 'gris'], "le chaton ne sort pas de l'œuf"
