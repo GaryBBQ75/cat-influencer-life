@@ -236,7 +236,7 @@ with sync_playwright() as p:
     g.evaluate("jeu.jobSheet(jeu.JOBS[0])"); assert g.evaluate("/en congé/.test(document.querySelector('#boxB').textContent) && !/Travailler \\(/.test(document.querySelector('#boxB').textContent)"), 'on travaille pendant un congé'
     for a in g.evaluate("Object.keys(jeu.CONGA)"):
         g.evaluate("a => { jeu.close(); jeu.jouerC(a); }", a); g.wait_for_timeout(200); assert g.evaluate("!!document.querySelector('#box canvas') && jeu.famC().k.length === 2 && jeu.famC().a"), f'activité sans la famille : {a}'
-    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash, al = Math.random; S.love = null; Math.random = () => .99; j.newDay(); Math.random = al; const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
+    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash, al = Math.random; S.love = S.loi = S.vote = null; Math.random = () => .99; j.newDay(); Math.random = al; const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
     assert r == [10, 3], f'congé mal payé, ou pas rendu à la rentrée : {r}'
     # La photo de classe : une fois tous les 56 jours, jamais juste après une autre, et l'appli annonce la bonne date
     photos = "() => Array.from({ length: 168 }, (_, d) => d).filter(d => (jeu.evDu(jeu.S.jour + d) || [])[0] === 'photo')"
