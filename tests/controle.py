@@ -115,6 +115,12 @@ with sync_playwright() as p:
     g.evaluate('jeu.close(); jeu.oeufStep(60); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800); assert g.evaluate('jeu.S.oeuf.h') > 10, "l'œuf est perdu après avoir fermé le jeu"
     g.evaluate('jeu.close(); jeu.S.oeuf.h = 100; jeu.oeufStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => n.n === 'Ton œuf poilu')"), "l'œuf ne prévient pas"
     g.evaluate("jeu.close(); jeu.adopt(jeu.S.oeuf.c)"); g.evaluate(clic, 'son prénom'); assert g.evaluate("[jeu.S.oeuf, jeu.S.kids.length, jeu.S.kids[0].coat]") == [None, 1, 'gris'], "le chaton ne sort pas de l'œuf"
+    # Le lit suit la taille de la maison : on peut toujours y dormir, et la télé se voit même dans le minuscule carton
+    avant = g.evaluate('[jeu.S.own, jeu.S.mais]')
+    for m, o in ((0, []), (2, []), (2, ['h3'])):
+        g.evaluate("([m, o]) => { const j = jeu, S = j.S; j.close(); S.own = S.own.filter(x => x !== 'h3').concat(o); S.mais = m; j.enter(j.rm('home')); const q = j.SPOTS.find(s => s.id === 'hlit'); j.goTo(q.x); }", [m, o]); g.wait_for_timeout(500)
+        assert g.evaluate("jeu.SPOTS.find(s => s.id === 'hlit').x < jeu.rm('home').x + jeu.rm('home').w") and 'dodo' in g.evaluate("document.querySelector('#bDo').textContent"), f'pas de lit dans la maison {m} {o}'
+    g.evaluate("([o, m]) => { jeu.close(); jeu.S.own = o; jeu.S.mais = m; jeu.enter(jeu.rm('home')); }", avant); g.wait_for_timeout(300)
     # Le Miaou Laser est interdit aux chatons, et ses jeux démarrent
     g.evaluate("jeu.close(); jeu.goTo(33689); jeu.enter(jeu.rm('lase'))"); assert g.evaluate("!jeu.ROOM && /Interdit/.test(document.querySelector('#boxT').textContent)"), 'un chaton entre au Miaou Laser'
     g.evaluate(clic, 'Raccompagner'); assert g.evaluate("jeu.ROOM.id === 'lase' && jeu.S.kids[0].at === 'maison'"), 'on ne peut pas entrer au Miaou Laser'
@@ -216,7 +222,7 @@ with sync_playwright() as p:
     g.evaluate("jeu.jobSheet(jeu.JOBS[0])"); assert g.evaluate("/en congé/.test(document.querySelector('#boxB').textContent) && !/Travailler \\(/.test(document.querySelector('#boxB').textContent)"), 'on travaille pendant un congé'
     for a in g.evaluate("Object.keys(jeu.CONGA)"):
         g.evaluate("a => { jeu.close(); jeu.jouerC(a); }", a); g.wait_for_timeout(200); assert g.evaluate("!!document.querySelector('#box canvas') && jeu.famC().k.length === 2 && jeu.famC().a"), f'activité sans la famille : {a}'
-    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash; S.love = null; j.newDay(); const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
+    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); const c = S.cash, al = Math.random; S.love = null; Math.random = () => .99; j.newDay(); Math.random = al; const p = S.cash - c; S.jour = 14; return [p, j.resteC()]; }")
     assert r == [10, 3], f'congé mal payé, ou pas rendu à la rentrée : {r}'
     # La photo de classe : une fois tous les 56 jours, jamais juste après une autre, et l'appli annonce la bonne date
     photos = "() => Array.from({ length: 168 }, (_, d) => d).filter(d => (jeu.evDu(jeu.S.jour + d) || [])[0] === 'photo')"
