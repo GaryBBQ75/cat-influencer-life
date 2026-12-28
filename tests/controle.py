@@ -184,6 +184,9 @@ with sync_playwright() as p:
     assert r == [2, 2, 4, 4, 1], f'invités du mariage : {r}'
     g.evaluate("jeu.S.love.st = 3; jeu.S.love.ens = 1; jeu.S.kids = jeu.S.kids.slice(0, 1); jeu.mariage()"); g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Refaire notre mariage/.test(b.textContent)).click()"); assert g.evaluate("document.querySelectorAll('#boxB .lieu').length") == 3, 'on ne peut pas refaire son mariage'
     g.evaluate('jeu.close()')
+    # On sait toujours où est l'amoureux : en haut de l'écran et sur la carte. Ma famille est une appli à part
+    r = g.evaluate("""() => { const j = jeu, L = j.S.love; L.st = 3; L.ens = 1; L.at = 'maison'; L.tr = null; L.bou = 5000; j.step(.02); const t = document.querySelector('#kidbar').textContent; j.open('phone'); j.app('local'); const u = document.querySelector('#pScreen').textContent; j.app('home'); const f = /Ma famille/.test(document.querySelector('#pScreen').textContent); L.bou = null; j.close(); return [t.includes('vitres'), /lave les vitres/.test(u), f]; }""")
+    assert r == [True, True, True], f"où est l'amoureux : {r}"
     # Même prénom : les deux chatons restent différents. Maison trop petite : ils attendent leur chambre
     g.evaluate(amour % 4, [3, 5]); g.evaluate(noces); g.wait_for_timeout(5500); assert g.evaluate(qui) == "Un,Deux,Timbre,P'tit Timbre", 'deux chatons ont le même prénom'
     g.evaluate(amour % 8, [0, 1]); g.evaluate(noces); g.wait_for_timeout(5500); assert g.evaluate(qui) == '' and g.evaluate("jeu.petitsA(8).length") == 1, 'un chaton arrive sans chambre'
