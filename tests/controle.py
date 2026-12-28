@@ -93,17 +93,30 @@ with sync_playwright() as p:
       [...document.querySelectorAll('#box button')].find(b => /Construire/.test(b.textContent)).click(); return [...a, S.cash, S.own.length - n, H.w, sp()]; }""")
     assert r == [True, True, 1, 500, 1, 7700, 1], f'château ou meubles gardés : {r}'
     # La rue Moustache est remplie jusqu'au bout, sans trou ; on sonne chez les voisins et chaque jardin a son jeu
-    r = g.evaluate("""() => { const j = jeu, essai = own => { j.S.own = own; j.placeHome(); const l = j.VOIS, d = j.RUEX(j.KEY); return l.every((q, i) => !i || Math.abs(l[i - 1].x + l[i - 1].l - q.x - q.r) < 1) && l.at(-1).x + l.at(-1).l <= -5960; }; return [essai(['h3']), essai([]), essai(['c1', 'c2', 'c3'])]; }""")
+    r = g.evaluate("""() => { const j = jeu, essai = own => { j.S.own = own; j.placeHome(); const l = j.VOIS, d = j.RUEX(j.KEY); return l.every((q, i) => !i || Math.abs(l[i - 1].x + l[i - 1].l - q.x - q.r) < 1) && l.at(-1).x + l.at(-1).l <= -7460; }; return [essai(['h3']), essai([]), essai(['c1', 'c2', 'c3'])]; }""")
     assert r == [True] * 3, f'un trou dans la rue Moustache : {r}'
-    g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS[0].x)"); g.wait_for_timeout(400); assert 'Sonner chez' in g.evaluate(bouton), 'on ne peut pas sonner chez le voisin'
-    for i in range(6):
-        g.evaluate('i => { jeu.close(); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'jardin sans jeu : {i}'
-    # L'amoureux qui vit chez un joueur n'a plus sa maison : un autre voisin la prend, et il la retrouve après une séparation
-    r = g.evaluate("""() => { const j = jeu, S = j.S, noms = () => j.VOIS.filter(q => q.v).map(q => q.v.id), o = S.love, a = noms(), id = a[4], porte = () => j.SPOTS.find(s => s.vois === id).x > -9000, l = { i: id, p: 100, st: 2, at: 'ville', j: 90 }, r = [];
-      S.love = { ...l }; j.placeHome(); r.push(noms().join() === a.join()); S.love.st = 3; S.love.at = 'maison'; j.save(); j.load(JSON.parse(localStorage.getItem(j.KEY))); j.placeHome(); let b = noms(); r.push(!b.includes(id) && b.length === a.length && new Set(b).size === b.length && b.every((n, i) => i === 4 || n === a[i]) && !porte());
-      j.close(); j.seSeparer(); [...document.querySelectorAll('#boxB button')].find(x => /on se sépare/.test(x.textContent)).click(); r.push(noms().join() === a.join() && porte());
-      j.CLAN[0].love = { ...l, st: 3 }; j.placeHome(); r.push(!noms().includes(id) && !porte()); j.CLAN[0].love = null; j.S.love = o; j.placeHome(); j.close(); return r; }""")
-    assert r == [True] * 4, f'maison de l\'amoureux : {r}'
+    # Au bout de la rue, plus de maisons : que des endroits où jouer, tous là, chacun avec son jeu
+    assert g.evaluate("jeu.JARDQ.every((q, i) => jeu.VOIS.filter(v => v.j === i).length >= 1 && jeu.SPOTS.find(s => s.vois === i).x > -9000)"), 'un endroit manque au bout de la rue'
+    g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS[0].x)"); g.wait_for_timeout(400); assert g.evaluate("jeu.JARDQ[jeu.VOIS[0].j].t") in g.evaluate(bouton), 'on ne peut pas jouer au bout de la rue'
+    for i in range(g.evaluate('jeu.JARDQ.length')):
+        g.evaluate('i => { jeu.close(); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150)
+        if g.evaluate('i => !!jeu.JARDQ[i].f', i): g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
+        else: assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'endroit sans jeu : {i}'
+    # L'œuf poilu : on le pond, il chauffe tout seul et quand on le couve, il prévient, il éclot, et il survit à la fermeture du jeu
+    r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = S.tai = 5; S.kids = []; S.oeuf = null; S.cash = 50; j.pondre('gris'); [...document.querySelectorAll('#boxB button')].find(b => /Pondre mon œuf/.test(b.textContent)).click(); return [S.oeuf.c, S.oeuf.h, S.cash]; }""")
+    assert r == ['gris', 0, 50], f"l'œuf n'est pas pondu : {r}"
+    g.evaluate('jeu.close(); jeu.oeufStep(60); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800); assert g.evaluate('jeu.S.oeuf.h') > 10, "l'œuf est perdu après avoir fermé le jeu"
+    g.evaluate('jeu.close(); jeu.S.oeuf.h = 100; jeu.oeufStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => n.n === 'Ton œuf poilu')"), "l'œuf ne prévient pas"
+    g.evaluate("jeu.close(); jeu.adopt(jeu.S.oeuf.c)"); g.evaluate(clic, 'son prénom'); assert g.evaluate("[jeu.S.oeuf, jeu.S.kids.length, jeu.S.kids[0].coat]") == [None, 1, 'gris'], "le chaton ne sort pas de l'œuf"
+    # Le Miaou Laser est interdit aux chatons, et ses jeux démarrent
+    g.evaluate("jeu.close(); jeu.goTo(33689); jeu.enter(jeu.rm('lase'))"); assert g.evaluate("!jeu.ROOM && /Interdit/.test(document.querySelector('#boxT').textContent)"), 'un chaton entre au Miaou Laser'
+    g.evaluate(clic, 'Raccompagner'); assert g.evaluate("jeu.ROOM.id === 'lase' && jeu.S.kids[0].at === 'maison'"), 'on ne peut pas entrer au Miaou Laser'
+    for i in range(3): g.evaluate('i => { jeu.close(); jeu.jeuLaser(i); }', i); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'jeu laser absent : {i}'
+    # Les écrans : on paye, on y passe deux jours, puis ça s'arrête et on nous prévient
+    g.evaluate("jeu.close(); jeu.goTo(1830); jeu.S.cash = 10; jeu.S.ecr = null; jeu.ecrans(0)"); g.evaluate(clic, 'Cet écran, ici'); assert g.evaluate('[jeu.S.cash, jeu.ecrN()]') == [4, 1], "l'écran n'est pas loué"
+    g.evaluate("jeu.close(); jeu.S.ecr.l[0] = jeu.S.clock - 1; jeu.ecransStep(99)"); assert g.evaluate('jeu.S.ecr') is None, "l'écran ne s'arrête jamais"
+    assert g.evaluate('jeu.FORMC.length') == 16, 'des formes de colis ont disparu'
+    g.evaluate('jeu.close(); jeu.S.kids = []; jeu.goTo(2400)')
     # Un animal qui n'est pas un chat ne dit jamais qu'il en est un
     r = g.evaluate("""() => { const j = jeu, mal = []; for (const id in j.GENS) { const q = j.GENS[id]; if (!j.animal(q)) continue; j.close(); j.rencontre(id); const b = document.querySelector('#boxB'); [...b.querySelectorAll('button')].find(x => /dans la vie/.test(x.textContent)).click(); if (/un chat (qui|très|un peu|toujours)/i.test(b.textContent) || !b.textContent.includes('Je suis ' + j.animal(q))) mal.push(q.n + ' : ' + b.textContent); } j.close(); return mal; }""")
     assert not r, f'des animaux se prennent pour des chats : {r}'
