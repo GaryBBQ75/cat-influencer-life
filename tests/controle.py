@@ -202,7 +202,7 @@ with sync_playwright() as p:
     assert r == [1, 'maison', 1, None, True], f'ses heures de travail ne sont pas respectées : {r}'
     # Une journée chargée : il prévient la veille, on répond, et il s'arrange quand on ne peut pas
     for jour, sorte in ((3, 'soir'), (7, 'matin')):
-        r = g.evaluate("""jour => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.vac0 = jour - 1; S.cong.j = []; S.kids = [K('Un', 'maison', 1)]; S.jour = jour - 1; S.tod = j.hA(20); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; if (j.SONNE) return 'sonne';
+        r = g.evaluate("""jour => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; if (j.SONNE) { j.SONNE.t = 99; j.step(.01); j.close(); j.APPELS.length = 0; } S.vac0 = jour - 1; S.cong.j = []; S.kids = [K('Un', 'maison', 1)]; S.jour = jour - 1; S.tod = j.hA(20); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; if (j.SONNE) return 'sonne';
           j.occStep(); const q = j.APPELS.find(a => a.occ), v = !!q && /^Demain/.test(q.txt) && !!j.qr(q.txt); j.APPELS.length = 0; S.jour = jour; const o = j.occA(); S.love.arr = jour; return [v, o, j.occA()]; }""", jour)
         assert r == [True, sorte, ''], f'il ne prévient pas quand il ne peut pas garder les chatons : {r}'
     # Ses courses changent de repas et de boutique, et on les mange avec lui
