@@ -5034,7 +5034,7 @@ const arriveA = r => { // au bout d'une étape
 };
 const papaStep = () => {
   const L = S.love, p = S.kids.filter(k => k.at === 'papa'); if (!vit()) return p.forEach(k => k.at = 'maison'); if (!REC) { occStep(); repasStep(); }
-  if (L.at === 'moi' && !p.length && heuresA(0, .5) && !REC && mode === 'play' && !P.traj && !P.act && !P.car && !RIDE && !S.sej && !feteMoi() && !(ROOM && (ROOM.vac || ROOM.id === 'lune'))) { L.px = moix(); L.bou = L.tr = L.file = null; L.at = 'maison'; placeAmo(); dit(`: « Il est ${heure().replace(':', ' h ')}, je file au travail ! Passe me voir : ${zone(lieuTrav())}. »`, 'local'); return save(); }
+  if (L.at === 'moi' && !p.length && heuresA(0, .5) && !REC && mode === 'play' && !P.traj && !P.act && !P.car && !RIDE && !S.sej && !feteMoi() && !(ROOM && (ROOM.vac || ROOM.id === 'lune'))) { L.px = moix(); L.bou = L.tr = L.file = null; L.at = 'maison'; placeAmo(); dit(`: « C'est l'heure, je file au travail ! Passe me voir : ${zone(lieuTrav())}. »`, 'local'); return save(); }
   if (L.at === 'moi' && !p.length) L.bou = L.tr = L.px = L.file = null; if (L.tr && S.clock >= L.tr.t) return arriveA(L.tr); if (!L.tr && p.length) p.forEach(k => k.at = 'maison');
   if (REC) return; demAStep(); if (L.at !== 'maison' || trajet()) return; const f = feteIci(); if (f && f.me && f.cit && f.cit.includes(amoId(L.i))) { L.bou = L.tr = L.px = null; return; } // il est à notre fête
   const auto = L.auto !== 0, fin = S.kids.filter(k => k.at === 'ecole' && S.clock > k.t && !(k.vient > S.clock)), ditC = L.dem && L.dem.k === 'chatons';

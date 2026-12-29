@@ -246,7 +246,7 @@ with sync_playwright() as p:
     assert d.evaluate("Object.keys(jeu.DESSIN).length >= 26"), 'des icônes ont disparu'
     # Les animaux perdus : très rares, un à la fois, tous finissent par venir. On les trouve et on les adopte même avec six animaux et sans poissons
     g.evaluate("() => { const j = jeu; j.close(); j.S.perd = { t: 0, k: '', vus: [] }; j.S.cash = 0; j.S.pets = Array.from({ length: 6 }, () => ({ k: 'pou', n: 'Piou', f: 80, j: 90, at: 'maison' })); j.goTo(2400); }")
-    g.wait_for_timeout(600); assert g.evaluate("!jeu.CAN && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
+    g.wait_for_timeout(600); assert g.evaluate("!jeu.S.perd.k && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
     vus = []
     for tour in range(6):
         g.evaluate("jeu.close(); jeu.goTo(2400); jeu.S.perd.t = 1"); g.wait_for_timeout(400); vus.append(g.evaluate("jeu.S.perd.k")); g.evaluate('jeu.chercherCan()')
