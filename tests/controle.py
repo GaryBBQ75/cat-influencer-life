@@ -90,13 +90,25 @@ with sync_playwright() as p:
     # Sans le château en carton, la maison est petite dehors comme dedans, quoi qu'on possède ; avec lui, elle est grande
     r = g.evaluate("""() => { const j = jeu, f = o => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: 5, kids: [], cop: [], obj: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1', ...o });
       return [f(), f({ mais: 1 }), f({ mais: 0 }), f({ kids: [{}], own: ['h1', 'h2', 'c1', 'c3', 'd_jacu', 'd_glit'] }), f({ own: ['h3'] }), f({ own: ['h3', 'c1'], mais: 2 })].map(s => [j.taille(s), j.planDe(s).k, j.planDe(s).r - j.planDe(s).l, j.coinDe(s).l.map(q => q.k).join(' ')]); }""")
-    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 522, '']], f'maison et façade ne vont pas ensemble : {r}'
+    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 672, '']], f'maison et façade ne vont pas ensemble : {r}'
     # Les meubles gardés servent encore dans la petite maison, et le château la rend grande sans rien perdre
     g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     r = g.evaluate("""() => { const j = jeu, S = j.S; S.own = S.own.filter(i => i !== 'h3'); S.own.push('d_jacu', 'c1'); S.mais = 5; S.cash = 1500; j.placeHome(); j.inviteStar(0); const sans = /il faut une chambre d'amis/.test(document.querySelector('#box').textContent); j.close();
       const H = j.rm('home'), sp = () => j.SPOTS.filter(s => s.id === 'hjac' && s.x > H.x && s.x < H.x + H.w && s.if()).length, a = [sans, H.w < 3000, sp()], n = S.own.length; j.agrandir();
       [...document.querySelectorAll('#box button')].find(b => /Construire/.test(b.textContent)).click(); return [...a, S.cash, S.own.length - n, H.w, sp()]; }""")
     assert r == [True, True, 1, 500, 1, 7700, 1], f'château ou meubles gardés : {r}'
+    # Même avec le château, la voiture est dehors, sous l'abri, et on la prend là
+    r = g.evaluate("() => { const j = jeu; j.close(); j.leave(); j.P.car = false; j.goTo(j.autoX()); return [j.S.own.includes('h3'), j.planDe(j.S).ab]; }"); g.wait_for_timeout(500)
+    assert r == [True, 112] and 'Prendre ma voiture' in g.evaluate("document.querySelector('#bDo').textContent"), f'pas de voiture sous son abri : {r}'
+    # Toutes les maisons ont leur porte de sortie, même le minuscule carton
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [S.own, S.mais], H = j.rm('home'), l = [[0, 0], [1, 0], [2, 0], [5, 1]].map(([m, h]) => { S.own = o[0].filter(i => i !== 'h3').concat(h ? ['h3'] : []); S.mais = m; j.placeHome();
+      const v = document.createElement('canvas'); v.width = v.height = 200; j.render(v.getContext('2d'), 200, 200, H.x + 90, -198, 2, 1, { still: 1 }); return [...v.getContext('2d').getImageData(20, 100, 1, 1).data].slice(0, 3).join(); }); [S.own, S.mais] = o; j.placeHome(); return l; }""")
+    assert r == ['47,158,107'] * 4, f'une maison sans porte : {r}'
+    # Un tableau : on l'achète, on le fait glisser, il reste où on l'a mis, et il rentre dans une maison plus petite
+    g.evaluate("() => { const j = jeu; j.close(); j.S.tabx = []; j.S.cash = 100; j.enter(j.rm('home')); j.tabSheet(); }"); g.click('#boxB .item >> nth=0'); q = g.locator('#boxB canvas.big').bounding_box(); av = g.evaluate('({ ...jeu.S.tabx[0] })')
+    g.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); g.mouse.down(); g.mouse.move(q['x'] + q['width'] * .8, q['y'] + q['height'] * .3, steps=4); g.mouse.up(); g.click('text=Accrocher ici')
+    ap = g.evaluate("JSON.parse(localStorage.getItem('chat-1')).tabx[0]"); assert g.evaluate('jeu.S.cash') < 100 and ap['x'] > av['x'], f'le tableau ne se place pas : {av} {ap}'
+    assert g.evaluate("() => { const j = jeu, S = j.S, o = [S.own, S.mais]; S.own = S.own.filter(i => i !== 'h3'); S.mais = 0; const x = j.tabX({ x: 6000, w: 140 }); [S.own, S.mais] = o; return x < 640; }"), 'un tableau sort de la petite maison'
     # La rue Moustache est remplie jusqu'au bout, sans trou ; on sonne chez les voisins et chaque jardin a son jeu
     r = g.evaluate("""() => { const j = jeu, essai = own => { j.S.own = own; j.placeHome(); const l = j.VOIS, d = j.RUEX(j.KEY); return l.every((q, i) => !i || Math.abs(l[i - 1].x + l[i - 1].l - q.x - q.r) < 1) && l.at(-1).x + l.at(-1).l <= -7460; }; return [essai(['h3']), essai([]), essai(['c1', 'c2', 'c3'])]; }""")
     assert r == [True] * 3, f'un trou dans la rue Moustache : {r}'
