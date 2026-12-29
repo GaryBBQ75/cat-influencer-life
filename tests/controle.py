@@ -381,6 +381,9 @@ with sync_playwright() as p:
     g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(1.3); }')
     assert g.evaluate("[jeu.S.cash, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [42, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
     assert 'Deux' in g.inner_text('#busB'), "on ne sait pas qui a raté le bus"
+    t = g.viewport_size; g.set_viewport_size({'width': 412, 'height': 860}); g.evaluate("jusqua(1.4)"); g.wait_for_timeout(700)
+    r = g.evaluate("(() => { const b = document.querySelector('#busB').getBoundingClientRect(), n = document.querySelector('#notifs').getBoundingClientRect(); return b.height > 20 && n.top >= b.bottom || JSON.stringify([b, n, document.querySelector('#notifs').style.top, document.querySelector('#hud').className, jeu.mode, document.querySelector('#busB').innerText]); })()"); assert r is True, f"les petites annonces cachent le message du bus sur téléphone : {r}"
+    g.set_viewport_size(t)
     # Le bus part avant l'ouverture de l'école, et ses chatons y sont dès qu'elle ouvre ; avant, la porte est fermée, mais on peut se mettre en route
     assert g.evaluate("!jeu.ecoleOuv() && /bus/i.test(jeu.ouEst(jeu.S.kids[0]))"), "le bus part après l'ouverture de l'école"
     g.evaluate("jusqua(1.55)"); assert g.evaluate("jeu.ecoleOuv() && !/bus/i.test(jeu.ouEst(jeu.S.kids[0])) && /juste à l'ouverture/.test(jeu.S.kids[0].log[0].t)"), "le bus n'arrive pas à l'ouverture de l'école"
