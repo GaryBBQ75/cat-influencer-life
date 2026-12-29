@@ -205,6 +205,11 @@ with sync_playwright() as p:
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.kids = []; S.jour = 5; S.tod = j.hA(8.9); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'moi', j: 80, dj: 99 }; j.goTo(700); window.jusqua = (h, stop) => { for (let i = 0; i < 9000 && jeu.S.tod < jeu.hA(h); i++) { jeu.S.ventre = jeu.S.forme = 90; jeu.APPELS.length = 0; if (jeu.mode !== 'play') jeu.close(); jeu.step(.1); if (stop && stop()) return 1; } return 0; }; }""")
     r = g.evaluate("() => { const L = jeu.S.love, a = jusqua(11, () => L.bou != null), x = L.bou, y = jusqua(16, () => L.bou != null && L.bou !== x); jusqua(18.9); return [a, L.at, y, L.bou, jeu.chezNous()]; }")
     assert r == [1, 'maison', 1, None, True], f'ses heures de travail ne sont pas respectées : {r}'
+    # « Va chercher les chatons » : partout où on lui parle ; il promet avant la sortie, part même pendant son travail, puis le reprend
+    r = g.evaluate("""() => { const j = jeu, S = j.S, V = q => [...document.querySelectorAll(q)].some(b => b.textContent === j.VACH); j.close(); j.APPELS.length = 0; S.vac0 = 2; S.cong.j = []; S.jour = 3; S.tod = j.hA(15); S.kids = [K('Un', 'ecole', 1)]; S.kids[0].t0 = S.clock - 200; S.kids[0].t = S.clock + 1.5 * j.H1; S.love = { i: 0, p: 80, st: 2, ens: 1, at: 'maison', j: 80, dj: 99, bou: 2395, ocm: 3, oc: 3 }; j.goTo(300);
+      const vu = []; j.parler(0); vu.push(V('#boxB button')); j.close(); j.demander(); vu.push(V('#boxB button')); j.close(); j.voirTravail(); vu.push(V('#boxB button')); j.close(); S.love.i = 0;
+      const p = j.ordreCh('amo0', 'Tu peux aller chercher les chatons ?'), L = S.love; const a = jusqua(18, () => S.kids[0].at === 'papa'), h = j.heureN(), b = jusqua(18.9, () => S.kids[0].at === 'maison'); return [vu.join(), /Promis.*16 h 30/.test(p), L.prom === 3, a, h > 16.4 && h < 17.3, b, /Personne/.test(j.vaChercher())]; }""")
+    assert r == ['true,true,true', True, True, 1, True, 1, True], f'il ne va pas chercher les chatons quand on le demande : {r}'
     # Une journée chargée : il prévient la veille, on répond, et il s'arrange quand on ne peut pas
     for jour, sorte in ((3, 'soir'), (7, 'matin')):
         r = g.evaluate("""jour => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; if (j.SONNE) { j.SONNE.t = 99; j.step(.01); j.close(); j.APPELS.length = 0; } S.vac0 = jour - 1; S.cong.j = []; S.kids = [K('Un', 'maison', 1)]; S.jour = jour - 1; S.tod = j.hA(20); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; if (j.SONNE) return 'sonne';
@@ -318,7 +323,8 @@ with sync_playwright() as p:
     g.mouse.down()
     for i in range(70): g.mouse.move(cadre[0], cadre[1] + (80 if i % 2 else -80))
     g.mouse.up(); g.wait_for_timeout(1300); assert g.evaluate('[jeu.S.lait.pou, jeu.S.lait.pr]') == [1, 1], 'le biberon préparé est perdu'
-    g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
+    # mesuré à l'instant du clic : la faim redescend toute seule dès que le jeu reprend
+    r = g.evaluate("() => { const k = jeu.S.kids[0], f = k.f; [...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click(); return [jeu.S.lait.pr, Math.round(k.f - f)]; }"); assert r == [0, 60], f'le chaton ne boit pas : {r}'
     # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
     r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
       j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50); S.lait.pr = 0; const d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
@@ -360,8 +366,9 @@ with sync_playwright() as p:
     g.evaluate('jusqua(.4)'); assert g.is_visible('#busB') and 'à l\'arrêt' in g.inner_text('#busB'), 'le message du bus ne se voit pas'
     g.evaluate("jeu.S.cash = 50; jeu.panier(jeu.S.kids[2])"); [g.click(f'#boxB .item:has-text("{t}")') for t in ('Onigiri', 'Myrtilles', 'Brioche')]; clic('Fermer la boîte')
     assert g.evaluate("[jeu.S.cash, jeu.S.kids[2].pan.j]") == [49, 5], 'le panier repas ne se prépare pas'
-    g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(2.05); }')
-    assert g.evaluate("[jeu.S.cash, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [42, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
+    g.evaluate("""() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); let av = 0; while (jeu.S.bus.m !== jeu.S.jour && jeu.S.tod * 24 < 2.05) { if (jeu.mode !== 'play') jeu.close(); av = jeu.S.cash; jeu.step(.1); } window.PRIXB = av - jeu.S.cash; jusqua(2.05); }""")
+    # le prix se compte au moment où ils montent : en chemin, le joueur peut gagner des poissons par hasard
+    r = g.evaluate("[PRIXB, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]"); assert r == [7, 'ecole,maison,ecole', 'uecol'], f'le bus se trompe de chatons, de prix ou de tenue : {r}'
     assert 'Deux' in g.inner_text('#busB'), "on ne sait pas qui a raté le bus"
     g.evaluate('jusqua(4.2)'); r = g.evaluate("jeu.S.kids.map(k => k.log.map(l => l.t).join(' '))"); assert 'à la cantine' in r[0] and 'son panier' in r[2] and g.evaluate('!jeu.S.kids[2].pan && jeu.S.kids[0].f > 95'), f'cantine ou panier : {r}'
     g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
