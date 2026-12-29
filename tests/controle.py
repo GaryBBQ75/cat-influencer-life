@@ -250,5 +250,26 @@ with sync_playwright() as p:
     assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
     g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
     assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
+    # Toutes les maisons ont un numéro ; un copain invite, et l'adresse de l'invitation mène à sa porte
+    r = g.evaluate("""() => { const j = jeu, S = j.S, m = j.MAISONN.map(m => j.numero(j.porteM(m))), rue = j.MAISONN.map(m => j.adresse(j.porteM(m))); j.close(); S.sej = null; S.anv = null; S.anvJ = -9; S.jour = 20; S.tod = .2; S.cop = [];
+      S.kids = ['Un', 'Deux'].map(n => ({ n, coat: 'roux', at: 'maison', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 }));
+      return [m.every(n => n > 0), new Set(rue).size === rue.length, j.COPM.length, j.numero(j.maisX(S)) > 0 || S.adr > 0, new Set(j.COPM.map(q => q.x)).size, j.COPM.every(q => j.copX({ ec: q.e, chez: j.CLASSE[q.e][q.i][0] }) === q.x + 100)]; }""")
+    assert r == [True, True, 15, True, 15, True], f'numéros des maisons : {r}'
+    assert g.evaluate("() => { for (let i = 0; i < 900 && !jeu.S.anv; i++) { jeu.close(); jeu.anvStep(.1); } return !!jeu.S.anv; }"), "personne n'invite les chatons"
+    g.evaluate("jeu.close(); jeu.open('phone'); jeu.app('inv')"); assert g.evaluate("document.querySelector('#pScreen').textContent.includes(jeu.adresse(jeu.anvX()))"), "l'adresse n'est pas sur l'invitation"
+    g.evaluate("jeu.close(); jeu.cartonAnv()"); assert g.evaluate("document.querySelector('#boxB').textContent.includes(jeu.adresse(jeu.anvX()))"), "l'adresse n'est pas sur le carton"
+    g.evaluate("jeu.close(); jeu.goTo(jeu.anvX())"); g.wait_for_timeout(600); g.keyboard.press('e'); g.wait_for_timeout(300); assert g.evaluate("/On ne commence pas sans/.test(document.querySelector('#boxB').textContent)"), 'on entre à la fête sans les invités, ou la porte ne marche pas'
+    g.evaluate("jeu.close(); jeu.S.kids.forEach(k => k.at = 'moi'); jeu.porteAnv()")
+    for t in g.evaluate("Object.values(jeu.JEUXA)"): assert t in g.inner_text('#boxB'), f'il manque à la fête : {t}'
+    r = g.evaluate("() => { const j = jeu, S = j.S; j.finAnv(0); const a = S.kids.every(k => k.j === 100 && /anniversaire/.test(k.log[0].t)), f = S.anv.fini; S.clock = S.anv.t + 1; j.anvStep(.1); j.anvStep(99); return [a, f, S.anv]; }")
+    assert r == [True, 1, None], f"l'anniversaire finit mal, ou recommence aussitôt : {r}"
+    # Au téléphone, on répond à ce qui est dit, et chaque question a ses réponses
+    for dit, attendu in [("J'ai faim", 'ventre'), ('Je suis triste', 'câlin'), ('Raconte une histoire', ''), ("J'ai raté mon gâteau", 'cuillère'), ('Tu habites où ?', 'Villa'), ("J'ai trouvé une pièce dorée", 'pièce'), ('Tu es moche', 'paix')]:
+        for i in range(12):
+            r = g.evaluate("t => { const v = jeu.cvDe(3); v.s = ''; v.vus = []; return [jeu.causer(3, t)[0], jeu.suites(3), jeu.mechant(t)]; }", dit)
+            assert attendu in r[0] and len(r[1]) > 2 and r[2] == (dit == 'Tu es moche'), f'réponse au hasard à « {dit} » : {r}'
+    r = g.evaluate("""() => { const j = jeu, l = [], ids = [3, j.S.contacts[0] && j.S.contacts[0].id].filter(x => x !== undefined); for (const id of ids) for (const k in j.SUJ) j.SUJ[k].n.forEach((_, e) => { const v = j.cvDe(id), n = () => { v.s = k; v.e = e; v.vus = [k]; v.ch = 0; return j.noeud(id); }, q = n(), rs = typeof q.r === 'function' ? q.r() : q.r;
+      for (const a of rs) { n(); const r = j.causer(id, a[0])[0], z = typeof a[2] === 'function' ? '' : a[2]; if (!r || /undefined|=>|\[object/.test(r) || !r.startsWith(z.slice(0, 9))) l.push([k, a[0], r]); } }); return l; }""")
+    assert not r, f'réponses qui ne suivent pas : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
