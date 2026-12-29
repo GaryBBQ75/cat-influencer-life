@@ -423,5 +423,8 @@ with sync_playwright() as p:
     for b, v, nv in g.evaluate("jeu.JOBS.flatMap(j => [0, 1, 2].flatMap(v => [0, 3].map(n => [j.id, v, n])))"):
         g.evaluate("([b, v, n]) => { jeu.close(); jeu.lanceJob(jeu.JOBS.find(j => j.id === b), v, n); const q = document.querySelector('#boxB').jeu; for (let i = 0; i < 9; i++) q.tap(30 + i * 52, 60 + i * 33 % 270); }", [b, v, nv]); g.wait_for_timeout(60); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'boulot sans jeu : {b} {v}'
     g.evaluate("jeu.close(); jeu.S.jobs = {}; jeu.goTo(2400)")
+    # Les prochaines vacances sont toujours écrites en haut de l'écran, et le calendrier montre les bons jours
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [S.vac0, S.jour]; j.close(); S.vac0 = 0; const l = [2, 9, 10, 13, 16].map(n => { S.jour = n; j.step(.01); j.calVac(); const r = [document.querySelector('#vacB').textContent.replace(/^.*(dans|encore|Demain|dernier).*?(\\d*)[^\\d]*$/, '$1$2'), document.querySelectorAll('.cal p').length, document.querySelectorAll('.cal .vac').length]; j.close(); return r; }); [S.vac0, S.jour] = o; return l; }""")
+    assert r == [['dans8', 12, 4], ['Demain', 5, 4], ['encore4', 4, 4], ['dernier', 1, 1], ['dans8', 12, 4]], f'les vacances sont mal annoncées en haut : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
