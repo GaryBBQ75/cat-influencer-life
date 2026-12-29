@@ -2703,7 +2703,7 @@ const taxi = l => {
 const prixTaxi = l => { const r = roomAt(l.x), d = Math.abs((r ? r.door : l.x) - (ROOM ? ROOM.door : P.x)); return d < 500 ? 0 : clamp(Math.round(5 + d / 3000), 5, 25); }, txtTaxi = l => { const p = prixTaxi(l); return p ? `Y aller en taxi : ${eur(p)}` : 'Y aller'; };
 const lieuCard = l => { const d = el('div', 'lieu taxi'), a = el('div'), t = el('span'); t.append(el('b', '', l.n), el('p', '', l.d)); a.append(lieuPic(l), t); d.append(a, btn('cta', txtTaxi(l), () => rouler(l))); return d; };
 // À la première partie après une mise à jour, on montre ce qui a changé
-const NEWS = 37;
+const NEWS = 38;
 const news = () => {
   if (S.news === NEWS || mode !== 'play') return; if (!S.neuf) { S.news = NEWS; return; }
   sheet('Quoi de neuf ?', b => { b.append(el('p', 'petit', 'Touche un bouton, le taxi t\'y emmène tout de suite. Après, retrouve tous les lieux avec le bouton Plan, en haut.')); for (const l of NEUF()) b.append(l.f ? (() => { const d = el('div', 'lieu taxi'), t = el('span'); t.append(el('b', '', l.n), el('p', '', l.d)); d.append(t, btn('cta', l.b, l.f)); return d; })() : lieuCard(l)); b.append(btn('soft', 'Continuer ma partie', close)); });
