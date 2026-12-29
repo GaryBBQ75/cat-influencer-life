@@ -2120,6 +2120,7 @@ const findNear = () => {
   if (!ROOM && P.y > -5 && !P.car && !REC && vit() && S.love.at === 'maison' && S.love.bou != null && Math.abs(S.love.bou - P.x) < 95) return { t: `Voir ${AMOURS[S.love.i].n} au travail`, q: voirTravail };
   const qn = questNear() || canNear(); if (qn) return qn; const bq = P.y > -5 && bulleQ(); if (bq) return bq; const cp = !REC && copainIci(); if (cp) return { t: 'Reprendre ' + cp.n, q: () => reprendCopain(cp) };
   if (KIT && !KIT.f && Math.abs(KIT.x - P.x) < 90 && P.y > -5) return { kit: 1, t: 'Aider le chaton' };
+  if (!ROOM && !HOTE && P.y > -5 && !P.car && !REC && Math.abs(autoX() - P.x) < 65) return { t: 'Prendre ma voiture', q: car };
   const sp = P.y > -5 && SPOTS.filter(s => Math.abs(s.x - P.x) < 75 && (!s.if || s.if())).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0], who = SHOW && P.y > -5 ? [0, 1].find(i => Math.abs(SHOW.x + (i ? 140 : -140) - P.x) < (sp ? Math.min(80, Math.abs(sp.x - P.x)) : 80)) : undefined;
   if (who >= 0) return SHOW.cit ? { t: 'Parler à ' + hote(who).n, q: () => parleF(who) } : { talk: SHOW.who[who], t: 'Parler à ' + PALS[SHOW.who[who]] };
   if (SHOW && P.y > -5 && Math.abs(SHOW.x - P.x) < 62 && !(SHOW.cool > S.clock)) return { join: 1, t: REC ? JOIN[SHOW.n] : 'S\'amuser à la fête' };
@@ -2134,7 +2135,6 @@ const findNear = () => {
   const be = P.y > -5 && NPC.find(n => n.bete !== undefined && Math.abs(n.x - P.x) < 85 && n.wave <= 0); if (be) return { t: 'Parler à ' + BETES[be.bete].n, q: () => parlerB(be) };
   const fa = P.y > -5 && NPC.find(n => n.fam !== undefined && Math.abs(n.x - P.x) < 85); if (fa) return { t: 'Parler à ' + CLAN[fa.fam].name, q: () => famSheet(CLAN[fa.fam]) };
   if (vp) return vp;
-  if (!ROOM && !HOTE && P.y > -5 && !P.car && !REC && Math.abs(autoX() - P.x) < 65) return { t: 'Prendre ma voiture', q: car };
   if (ROOM && ROOM.id === 'home' && !HOTE && !REC) { const q = S.tabx.find(q => q.x !== null && Math.abs(HX + tabX(q) - P.x) < 60); if (q) return { t: 'Déplacer ce tableau', q: () => poseTab(q) }; }
   const n = NPC.find(n => Math.abs(n.x - P.x) < 80 && Math.abs(n.y - P.y) < 20 && n.wave <= 0); if (n) return { n, t: n.kids && n.dem ? 'Répondre au petit chaton' : n.kids ? 'Câliner les chatons' : n.says ? 'Discuter' : 'Dire miaou' };
   const f = P.y > -5 && FANS.find(f => f.ask && Math.abs(f.x - P.x) < 150); if (f) return { fan: f, t: 'Signer un autographe' };
