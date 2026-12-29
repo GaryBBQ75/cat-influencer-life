@@ -318,7 +318,7 @@ with sync_playwright() as p:
     g.mouse.down()
     for i in range(70): g.mouse.move(cadre[0], cadre[1] + (80 if i % 2 else -80))
     g.mouse.up(); g.wait_for_timeout(1300); assert g.evaluate('[jeu.S.lait.pou, jeu.S.lait.pr]') == [1, 1], 'le biberon préparé est perdu'
-    g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
+    g.evaluate("jeu.S.kids[0].f = 20, [...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f > 79'), 'le chaton ne boit pas'
     # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
     r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
       j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50); S.lait.pr = 0; const d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
@@ -354,7 +354,7 @@ with sync_playwright() as p:
     assert not r, f'réponses qui ne suivent pas : {r}'
     # Le bus scolaire : un grand message, il prend ceux qui sont à l'arrêt, il part sans les autres, et il les ramène le soir
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.KB = (n, o) => ({ n, coat: 'roux', at: 'maison', top: 'body', head: '', lv: 1, f: 50, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, tabEc: 0, ote: 0, ecr: 0, lim: 60, bloc: 1, ...o });
-      window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== 'play') jeu.close(); jeu.step(.1); } };
+      window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== 'play') jeu.close(); jeu.COINS.forEach(k => k.t = 1e9); jeu.RAIN.length = 0; jeu.step(.1); } }; // sans les poissons trouvés dans la rue, qui fausseraient les prix
       S.jour = 5; S.vac0 = 4; S.adr = 0; S.love = null; S.loi = S.vote = null; S.grands = []; S.papi = []; S.beaux = {}; S.cash = 50; S.bown = ['uecol']; S.bus = { m: 4, r: 9, rj: -1, s: -1, a: [] }; S.tod = .3 / 24; j.goTo(2400);
       S.kids = [KB('Un', { bus: 1, cant: 'c', ten: 'uecol' }), KB('Deux', { bus: 1, cant: 'p' }), KB('Trois', { bus: 1, cant: 'p' })]; }""")
     g.evaluate('jusqua(.4)'); assert g.is_visible('#busB') and 'à l\'arrêt' in g.inner_text('#busB'), 'le message du bus ne se voit pas'
