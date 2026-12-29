@@ -408,5 +408,12 @@ with sync_playwright() as p:
     r = g.evaluate("() => { const j = jeu, S = j.S; let n = 0; while (S.kids[0].at !== 'ecole' && S.tod < .3 && n++ < 9000) { if (j.mode !== 'play') j.close(); j.step(.1); } return S.kids.map(k => k.at); }")
     assert r == ['ecole', 'maison'], f"l'amoureux se trompe pour la crèche : {r}"
     g.evaluate("jeu.S.love = null; jeu.S.kids = []; jeu.goTo(2400)")
+    # Les petits boulots : la paye dépend du travail, jamais de poissons perdus, trois missions qui tournent et deviennent plus dures
+    r = g.evaluate("""() => { const j = jeu, S = j.S, J = j.JOBS[1]; j.close(); S.loi = S.vote = null; S.jobs = {}; const essai = (pts, f) => { j.close(); j.lanceJob(J); const q = document.querySelector('#boxB').jeu, c = S.cash; q.tot = 10; q.pts = pts; for (let i = 0; i < f; i++) q.faute('Oups', 'erreur'); q.finir(); const t = document.querySelector('#boxB').textContent; return [S.cash - c, S.jobs[J.id].d, /Erreur, 3 fois/.test(t)]; };
+      const m = j.missJ(J), l = [essai(10, 0), essai(10, 3), essai(5, 9), essai(0, 5)], n = j.missJ({ ...J, id: J.id }); S.jobs = {}; const suite = [0, 1, 2, 3].map(n => { S.jobs[J.id] = { n, j: 0, d: n }; return j.missJ(J); }); S.jobs[J.id] = { n: 30, j: 0 }; const vieux = j.NVJ(j.dureJ(J)); S.jobs[J.id].d = 12; const dur = j.NVJ(j.dureJ(J)); S.jobs = {}; return [l, new Set(suite.slice(0, 3)).size, suite[0] === suite[3], vieux, dur]; }""")
+    assert r == [[[12, 1, False], [9, 2, True], [1, 2, False], [0, 1, False]], 3, True, 1, 3], f'la paye ou la difficulté des boulots se trompe : {r}'
+    for b, v, nv in g.evaluate("jeu.JOBS.flatMap(j => [0, 1, 2].flatMap(v => [0, 3].map(n => [j.id, v, n])))"):
+        g.evaluate("([b, v, n]) => { jeu.close(); jeu.lanceJob(jeu.JOBS.find(j => j.id === b), v, n); const q = document.querySelector('#boxB').jeu; for (let i = 0; i < 9; i++) q.tap(30 + i * 52, 60 + i * 33 % 270); }", [b, v, nv]); g.wait_for_timeout(60); assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'boulot sans jeu : {b} {v}'
+    g.evaluate("jeu.close(); jeu.S.jobs = {}; jeu.goTo(2400)")
     assert not erreurs, erreurs
 print('Tout va bien.')
