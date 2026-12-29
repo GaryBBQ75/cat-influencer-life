@@ -133,7 +133,7 @@ with sync_playwright() as p:
     g.evaluate(appuie, 'Pondre mon œuf'); assert g.evaluate("jeu.miQuoi(jeu.S.oeuf.c)") == 'mi-chat mi-ours', "le bébé ne ressemble pas à l'ours"
     g.evaluate('jeu.close(); jeu.couvSheet()'); g.evaluate(appuie, 'Déposer mon œuf'); assert g.evaluate('[jeu.S.cash, jeu.S.oeuf, jeu.S.couv.length]') == [92, None, 1], "l'œuf n'est pas déposé pour 8 poissons"
     g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700); assert g.evaluate('jeu.S.couv.length') == 1, "l'œuf de la couveuse est perdu"
-    g.evaluate('jeu.close(); jeu.couvStep(200); jeu.couvStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => /venir le voir/.test(n.t))"), 'la couveuse géante ne prévient pas'
+    g.evaluate('jeu.close(); jeu.couvStep(1000); jeu.couvStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => /venir le voir/.test(n.t))"), 'la couveuse géante ne prévient pas'
     g.evaluate('jeu.S.oeuf = { c: "gris", h: 5 }; jeu.adopt(jeu.S.couv[0].c, jeu.S.couv[0])'); g.evaluate(appuie, 'son prénom'); assert g.evaluate("[jeu.S.couv.length, jeu.S.oeuf.c, jeu.S.kids.length, jeu.miQuoi(jeu.S.kids[0].coat)]") == [0, 'gris', 1, 'mi-chat mi-ours'], "le chaton ne sort pas de la couveuse"
     # Certains jours, c'est complet : on ne paye rien, on est prévenu le lendemain. Et la couveuse de la maison chauffe plus vite
     r = g.evaluate("() => { const j = jeu, S = j.S, l = Array.from({ length: 200 }, (_, i) => j.pleinC(i)), n = l.filter(Boolean).length; S.jour = l.findIndex((p, i) => p && i > 5); j.close(); j.couvSheet(); const t = document.querySelector('#boxB').textContent; S.couvA = 1; S.jour++; j.couvJour(); return [n > 20 && n < 90, l.some((p, i) => p && l[i + 1]), /Déposer/.test(t), S.couvA]; }")
@@ -145,7 +145,12 @@ with sync_playwright() as p:
     assert r == ['gris', 0, 50], f"l'œuf n'est pas pondu : {r}"
     # Un œuf ne coûte jamais rien, même le quatrième
     assert g.evaluate("() => { const j = jeu, S = j.S, o = S.oeuf, k = S.kids; let ok = 1; for (let n = 0; n < 4; n++) { j.close(); S.oeuf = null; S.kids = Array.from({ length: n }, (_, i) => ({ n: 'K' + i, coat: 'roux' })); S.cash = 0; j.pondre('gris'); [...document.querySelectorAll('#boxB button')].find(b => /Pondre mon œuf/.test(b.textContent)).click(); ok = ok && S.oeuf && S.cash === 0; } j.close(); S.oeuf = o; S.kids = k; S.cash = 50; return !!ok; }"), 'un œuf poilu coûte des poissons'
-    g.evaluate('jeu.close(); jeu.oeufStep(60); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800); assert g.evaluate('jeu.S.oeuf.h') > 10, "l'œuf est perdu après avoir fermé le jeu"
+    g.evaluate('jeu.close(); jeu.oeufStep(jeu.DAY / 2); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800); assert g.evaluate('jeu.S.oeuf.h') > 10, "l'œuf est perdu après avoir fermé le jeu"
+    # Il n'éclot pas trop vite : trois jours tout seul, un jour en couveuse, chaque attention compte une fois par jour, et un œuf déjà chaud (ancienne partie) garde sa chaleur
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o0 = S.oeuf, jour = S.jour; const o = S.oeuf = { c: 'gris', h: 0 }; j.oeufStep(j.DAY * 2.9); const seul = o.h; o.h = 73; o.par = 5; j.oeufStep(1); const garde = o.h >= 73 && o.h < 74; o.h = 0; for (let n = 0; n < 9; n++) for (const [k, v] of [['couve', 10], ['chante', 10], ['raconte', 5], ['coucou', 5]]) j.attention(o, k, v); const un = o.h; S.jour++; j.attention(o, 'couve', 10); const deux = o.h; S.jour = jour; S.oeuf = o0; return [seul > 90 && seul < 100, garde, un, deux, Math.round(j.COUVV * j.DAY)]; }""")
+    assert r == [True, True, 30, 40, 100], f"l'œuf n'éclot pas au bon moment : {r}"
+    r = g.evaluate("() => { const j = jeu, S = j.S, o = S.oeuf; S.oeuf = { c: 'gris', h: 0 }; S.own = S.own.filter(i => i !== 'd_couv'); j.passe(j.DAY / 3); const h = S.oeuf.h; S.oeuf = o; return Math.round(h); }")
+    assert r == 11, f"une nuit de sommeil fait mal avancer l'œuf : {r}"
     g.evaluate('jeu.close(); jeu.S.oeuf.h = 100; jeu.oeufStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => n.n === 'Ton œuf poilu')"), "l'œuf ne prévient pas"
     g.evaluate("jeu.close(); jeu.adopt(jeu.S.oeuf.c)"); g.evaluate(clic, 'son prénom'); assert g.evaluate("[jeu.S.oeuf, jeu.S.kids.length, jeu.S.kids[0].coat]") == [None, 1, 'gris'], "le chaton ne sort pas de l'œuf"
     # Le lit suit la taille de la maison : on peut toujours y dormir, et la télé se voit même dans le minuscule carton
