@@ -229,7 +229,7 @@ with sync_playwright() as p:
     r = g.evaluate("() => { const j = jeu, S = j.S, t = S.tod * j.DAY - S.clock; j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure() >= '22:00', S.kids.every(k => S.clock > k.t), Math.abs(S.tod * j.DAY - S.clock - t) < 1]; }")
     assert r == [True, True, True], f"dormir dérègle l'heure : {r}"
     r = g.evaluate("() => { const j = jeu, S = j.S, n = S.jour; j.close(); j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure().slice(0, 2), S.jour - n]; }"); assert r == ['08', 1], f'le réveil sonne à la mauvaise heure : {r}'
-    r = g.evaluate("() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, v: 6, jour: 9, tod: .5, pot: [{ k: 0, t0: 9.5 * 300 - 60, eau: 0 }, null] }); const r = [Math.round(9.5 * j.DAY - j.S.pot[0].t0), j.S.pot[1], j.S.v]; j.load(o); j.S.tod = .28; return r; }"); assert r == [60, None, 7], f'le potager des anciennes parties a bougé : {r}'
+    r = g.evaluate("() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, v: 6, jour: 9, tod: .5, pot: [{ k: 0, t0: 9.5 * 300 - 60, eau: 0 }, null] }); const r = [Math.round(9.5 * j.DAY - j.S.pot[0].t0), j.S.pot[1], j.S.v]; j.load(o); j.S.tod = .28; return r; }"); assert r == [60, None, 8], f'le potager des anciennes parties a bougé : {r}'
     # Un chaton sans écran n'appelle jamais : un frère ou une sœur, sinon l'école
     g.evaluate("() => { const S = jeu.S; jeu.close(); S.love = null; S.kids = [K('Un', 'ecole', 0), K('Deux', 'maison', 1)]; S.kids[0].t0 = S.clock - 100; S.kids[0].t = S.clock - 1; }")
     assert g.evaluate("(() => { const a = jeu.quiAppelle().i; jeu.S.kids.pop(); return [a, jeu.quiAppelle().i.slice(0, 2)]; })()") == ['k:Deux', 'p:'], 'un chaton sans écran appelle encore'
@@ -389,5 +389,24 @@ with sync_playwright() as p:
     r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.jour++; S.tod = 1.6 / 24; S.cash = 1; const n = j.embarque([S.kids[0]])[1].length, a = [n, S.cash, S.kids[0].at]; S.vac0 = S.jour - 11; return [...a, j.aPrendre().length, j.busOu().length]; }"); assert r == [1, 1, 'maison', 0, 0], f'bus sans poissons ou en vacances : {r}'
     for a in ('bus', 'cant', 'tenu'): g.evaluate("a => { jeu.close(); jeu.open('phone'); jeu.app(a); }", a); assert g.evaluate("document.querySelector('#pScreen').children.length") > 3, f'page vide : {a}'
     g.evaluate('jeu.close(); jeu.S.kids = []; jeu.goTo(2400)')
+    # La crèche : les bébés y vont, l'école les attend, et quand l'âge est passé, c'est le joueur qui choisit son école
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.WAITING.length = 0; window.BB = (n, o) => ({ n, coat: 'roux', top: 'body', head: '', at: 'moi', lv: 0, f: 40, s: 40, j: 40, veut: '', ec: 'crec', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1, bus: 0, cant: '', ne: S.jour, ...o });
+      S.love = null; S.loi = null; S.cash = 50; S.tod = .06; S.vac0 = S.jour - 4; S.kids = [BB('Bébé'), BB('Grand', { ec: 'ecol', lv: 2, ne: -99 })]; }""")
+    r = g.evaluate("() => { const j = jeu, S = j.S, k = S.kids[0]; j.inscrire(k, 'ecol'); const e = k.ec; j.deposer(k, 1); return [e, S.cash, k.at, j.ouEst(k).startsWith('À la crèche'), j.courtOu(k), S.kids[1].ec]; }")
+    assert r == ['crec', 45, 'ecole', True, 'crèche', 'ecol'], f'le bébé ne va pas à la crèche : {r}'
+    r = g.evaluate("() => { const j = jeu, S = j.S, k = S.kids[0]; S.clock = k.t + 1; j.goTo(j.rm('crec').x + 380); j.reprendre([k]); return [k.at, k.f > 60, k.s > 60, k.lv, !!k.carn]; }")
+    assert r == ['moi', True, True, 0, True], f'le bébé rentre mal de la crèche : {r}'
+    r = g.evaluate("() => { const j = jeu, S = j.S, k = S.kids[0]; j.close(); for (let i = 0; i < 3; i++) j.newDay(); S.tod = .06; const w = j.WAITING.some(q => /Bébé a passé l'âge/.test(q.t)), c = S.cash, d = j.deposer(k, 1); return [w, d, S.cash === c, k.at !== 'ecole', k.ec]; }")
+    assert r == [True, False, True, True, 'crec'], f"l'âge passé, la crèche ne prévient pas, ou décide toute seule : {r}"
+    g.evaluate("jeu.close(); jeu.emmener(jeu.S.kids[0])"); g.click('#boxB button:has-text("Inscrire ici") >> nth=0')
+    r = g.evaluate("[jeu.S.kids[0].ec, jeu.aCrec(jeu.S.kids[0])]"); assert r == ['ecol', False] and 'est grand' in g.inner_text('#box'), f"le changement d'école ne marche pas : {r}"
+    # Les anciennes parties : seuls les bébés qui n'ont jamais été à l'école passent à la crèche
+    r = g.evaluate("""() => { const j = jeu; j.close(); const o = JSON.parse(JSON.stringify(j.S)), b = (n, q) => BB(n, { ec: 'ecol', at: 'maison', ne: 8, ...q }); j.load({ ...o, v: 7, jour: 9, kids: [b('A'), b('B', { ne: 1 }), b('C', { at: 'ecole', t: 1e9 }), b('D', { lv: 1 }), b('E', { bus: 1 }), b('F', { ec: 'mont' })] }); const r = j.S.kids.map(k => k.n + k.ec); j.load(o); return r; }""")
+    assert r == ['Acrec', 'Becol', 'Cecol', 'Decol', 'Eecol', 'Fmont'], f'une ancienne partie change un chaton de place : {r}'
+    # L'amoureux emmène le bébé à la crèche, même pendant les vacances de l'école, mais pas celui qui a passé l'âge
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.kids = [BB('Petit', { at: 'maison' }), BB('Passé', { at: 'maison', ne: S.jour - 5 })]; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.cash = 50; S.tod = .03; j.goTo(2400); }""")
+    r = g.evaluate("() => { const j = jeu, S = j.S; let n = 0; while (S.kids[0].at !== 'ecole' && S.tod < .3 && n++ < 9000) { if (j.mode !== 'play') j.close(); j.step(.1); } return S.kids.map(k => k.at); }")
+    assert r == ['ecole', 'maison'], f"l'amoureux se trompe pour la crèche : {r}"
+    g.evaluate("jeu.S.love = null; jeu.S.kids = []; jeu.goTo(2400)")
     assert not erreurs, erreurs
 print('Tout va bien.')
