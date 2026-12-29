@@ -2936,11 +2936,13 @@ let lastTod = 0, todDe = null, jourDu = false, warned = 0;
 const vivre = dt => { cielStep(); potStep();
   if (todDe !== S) { todDe = S; lastTod = S.tod; jourDu = false; } // un autre joueur : sa journée à lui, pas un nouveau jour à payer
   if (S.tod < lastTod - .5) jourDu = true; lastTod = S.tod; if (jourDu && !REC) { jourDu = false; newDay(); } // jamais de nouveau jour pendant un film : le message ne se verrait pas
-  if (P.act && P.act.nap) { if (S.revJ2 !== S.jour) { S.revJ2 = S.jour; S.reve = Math.random() * REVES.length | 0; WAITING.push({ n: S.name, k: S.coat, t: `a rêvé : ${REVES[S.reve][0].toLowerCase()}. Touche pour revivre ton rêve`, app: 'moi' }); } S.tod = (S.tod + dt / DAY * 5) % 1; S.clock += dt * 5; S.dodo = 1; S.forme = Math.min(100, S.forme + dt * 13 * P.act.nap * P.act.nap); }
+  if (P.act && P.act.nap) { if (S.revJ2 !== S.jour) { S.revJ2 = S.jour; S.reve = Math.random() * REVES.length | 0; WAITING.push({ n: S.name, k: S.coat, t: `a rêvé : ${REVES[S.reve][0].toLowerCase()}. Touche pour revivre ton rêve`, app: 'moi' }); } S.tod = (S.tod + dt / DAY * 5) % 1; passe(dt * 5); S.dodo = 1; S.forme = Math.min(100, S.forme + dt * 13 * P.act.nap * P.act.nap); }
   else { S.ventre = Math.max(0, S.ventre - dt * .06); S.forme = Math.max(0, S.forme - dt * (P.run ? .08 : .06)); }
   if ((warned -= dt) < 0 && !REC) { if (S.ventre < 15) { warned = 200; toast('J\'ai un petit creux. Touche tes jauges, en haut'); snd.meow(); } else if (S.forme < 15) { warned = 200; toast('Un petit dodo me ferait du bien'); snd.meow(); } }
   const a = $('jv'), b = $('jf'); a.style.width = S.ventre + '%'; b.style.width = S.forme + '%'; a.className = S.ventre < 20 ? 'bas' : ''; b.className = S.forme < 20 ? 'bas' : '';
 };
+// Le temps qui passe en dormant : tout avance, sauf les animaux perdus, qui restent très rares
+const passe = n => { S.clock += n; if (S.perd.t) S.perd.t += n; };
 const dormir = (k, up) => { close(); if (REC) return; if (P.car) P.car = false; P.act = { a: 'nap', t: k > 1 ? 4.200 : 4, nap: k, sp: up }; P.vx = 0; did('sieste'); if (up) moment(up.id, up.c, up.v); tone(392, 330, .5, 'sine', .07); tone(330, 262, .8, 'sine', .06, .5); };
 // Dans son lit : une petite sieste, ou une vraie nuit (la journée d'après commence)
 const auLit = s => sheet('Mon lit', b => { const nuit = S.tod > .5, v = el('canvas', 'big'); b.append(inCanvas(480, 190, () => { c.fillStyle = '#4a3f86'; c.fillRect(0, 0, 480, 190); for (let i = 0; i < 24; i++) ci(rnd(i) * 480, rnd(i + 30) * 110, 2, '#fff3c4'); ci(410, 46, 24, '#fff3c4'); c.save(); c.translate(250, 188); c.scale(.86, .86); litB(0, 36, 230, 146, '#ff9fc0', { d: -1 }); c.save(); c.translate(6, -84); c.scale(1.100, 1.100); head(S.coat, 'nap', { hair: S.wear.hair }); c.restore(); litF(0, 36, 230, '#ff9fc0', 1); c.restore(); }, 'big'), el('p', 'ask', 'Un seul dodo par jour suffit.'), btn(nuit ? 'soft' : 'cta', 'Une petite sieste', () => dormir(2, s)), btn(nuit ? 'cta' : 'soft', nuit ? 'Dormir jusqu\'au matin' : 'Dormir jusqu\'à la nuit', () => { dormir(2, s); P.act.reveil = nuit ? .001 : .6; })); });
@@ -4667,7 +4669,7 @@ const step = dt => {
   if (P.on && P.at.s === 'tramp' && P.drop <= 0) { P.on = false; P.at = GROUND; P.vy = -1060; P.jumps = 1; BOING = .5; moment('tram', 'Trampoline', 1.300); tone(220, 900, .3, 'triangle', .1); puff(P.x, y1, 'd', 8, ['#ffc83d', '#fff']); y1 -= 2; }
   P.y = y1; if (P.on) { P.vy = 0; P.jumps = 0; if (!was) puff(P.x, P.y, 'd', 3, '#ffffffaa'); } else if (was && !P.jumps) P.jumps = 1;
   if (!P.on && P.jumps === 2) moment('saut', 'Double saut', .6);
-  if (P.act && (P.act.t -= dt) <= 0) { if (P.act.reveil !== undefined) { const saut = (P.act.reveil - S.tod + 1) % 1; if (saut < .9) { S.tod = P.act.reveil; S.clock += saut * DAY; } toast(S.tod < .5 ? 'Bonjour ! Une nouvelle journée commence' : 'Bien dormi ! La nuit est tombée'); } P.act = null; }
+  if (P.act && (P.act.t -= dt) <= 0) { if (P.act.reveil !== undefined) { const saut = (P.act.reveil - S.tod + 1) % 1; if (saut < .9) { S.tod = P.act.reveil; passe(saut * DAY); } toast(S.tod < .5 ? 'Bonjour ! Une nouvelle journée commence' : 'Bien dormi ! La nuit est tombée'); } P.act = null; }
   if (queued && P.on) dress(queued);
   const v = nearView();
   if (v && P.on) { if (!S.seen.includes(v.id)) { S.seen.push(v.id); toast('Découvert : ' + v.n); snd.star(); puff(v.x, -v.h - 90, 'd', 16, ['#ffc83d', '#ff6b57', '#fff']); hud(); save(); } moment('v' + v.id, v.n, v.b * .8); }
