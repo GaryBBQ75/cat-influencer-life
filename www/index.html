@@ -7265,6 +7265,9 @@ const busMsg = () => {
   if (rate.length && h < 6) return ['vite', 'Le bus est parti !', `${noms(rate)} l'${rate.length > 1 ? 'ont' : 'a'} raté. Touche ici pour l'école`, 'r'];
   if (re.length && h > S.bus.r - .6) return ['ok', `Le bus revient dans ${dansH(S.bus.r - h)}`, `Il ramène ${noms(re)} à l'arrêt`, 'e']; return null;
 };
+// Les petites annonces passent sous le grand message, jamais devant
+const sousBus = () => { const b = $('busB'), n = $('notifs'); n.style.top = ''; if (b.hidden || !b.offsetHeight) return; const y = b.offsetTop + b.offsetHeight; if (n.getBoundingClientRect().left < b.getBoundingClientRect().right && n.offsetTop < y + 10) n.style.setProperty('top', y + 14 + 'px', 'important'); };
+let sousT = 0;
 const busBarre = () => {
   const b = $('busB'), m = S.kids.length ? busMsg() : null, q = m ? m.join('|') : ''; if (q === BUSV) return; const neuf = m && (BUSV.split('|')[3] !== m[3] || b.hidden); BUSV = q; b.hidden = !m; if (!m) return; b.className = m[0];
   if (!b.firstChild) { const v = el('canvas'); v.width = 190; v.height = 116; const was = c; c = v.getContext('2d'); c.translate(92, 110); c.scale(.5, .5); busD(0, 0, 1, []); c = was; const t = el('span'); t.append(el('b'), el('small')); b.append(v, t); b.onclick = () => { if (mode === 'play') busSheet(); }; }
@@ -7272,6 +7275,7 @@ const busBarre = () => {
   const an = S.jour + m[3]; if (neuf && !S.bus.a.includes(an)) { S.bus.a = [...S.bus.a.filter(z => z.startsWith(String(S.jour))), an]; 'cd'.includes(m[3]) ? dixieme() : cloch(); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; if (navigator.vibrate) try { navigator.vibrate([180, 90, 180]); } catch { } }
 };
 const busStep = () => {
+  if (Math.abs(T - sousT) > .25) { sousT = T; sousBus(); }
   if (!S.kids.length) return busBarre(); const h = hJ(), j = S.jour;
   if (h >= BUSD && S.bus.m !== j) { // le bus du matin s'en va, avec ceux qui sont à l'arrêt
     const l = aPrendre(), la = l.filter(k => arrive1(k) || k.at === 'moi' && auxArrets()), rate = l.filter(k => !la.includes(k)), non = la.length ? embarque(la)[1] : []; S.bus.m = j;
