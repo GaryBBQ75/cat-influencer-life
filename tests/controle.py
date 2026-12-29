@@ -368,8 +368,9 @@ with sync_playwright() as p:
     g.evaluate('jusqua(.4)'); assert g.is_visible('#busB') and 'à l\'arrêt' in g.inner_text('#busB'), 'le message du bus ne se voit pas'
     g.evaluate("jeu.S.cash = 50; jeu.panier(jeu.S.kids[2])"); [g.click(f'#boxB .item:has-text("{t}")') for t in ('Onigiri', 'Myrtilles', 'Brioche')]; clic('Fermer la boîte')
     assert g.evaluate("[jeu.S.cash, jeu.S.kids[2].pan.j]") == [49, 5], 'le panier repas ne se prépare pas'
-    g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(2.05); }')
-    assert g.evaluate("[jeu.S.cash, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [42, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
+    g.evaluate('''() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); const S = jeu.S; let v = S.cash; window.DEP = 0; // on compte ce qui est dépensé : des poissons ramassés par hasard dans la rue ne doivent pas fausser le prix
+      Object.defineProperty(S, "cash", { configurable: true, enumerable: true, get: () => v, set: n => { if (n < v) DEP += v - n; v = n; } }); jusqua(2.05); Object.defineProperty(S, "cash", { configurable: true, enumerable: true, writable: true, value: v }); }''')
+    assert g.evaluate("[DEP, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [7, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
     assert 'Deux' in g.inner_text('#busB'), "on ne sait pas qui a raté le bus"
     g.evaluate('jusqua(4.2)'); r = g.evaluate("jeu.S.kids.map(k => k.log.map(l => l.t).join(' '))"); assert 'à la cantine' in r[0] and 'son panier' in r[2] and g.evaluate('!jeu.S.kids[2].pan && jeu.S.kids[0].f > 95'), f'cantine ou panier : {r}'
     g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
