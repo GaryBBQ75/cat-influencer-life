@@ -171,14 +171,24 @@ with sync_playwright() as p:
     assert g.evaluate("avance(30, () => { const r = jeu.S.love.tr; return r && r.q === 'ecole' && jeu.posA(r).la > .5; })"), "on ne le voit pas arriver à l'école"
     assert g.evaluate("Math.abs(jeu.ouA() - jeu.P.x) < 200 && jeu.S.kids.every(k => k.at === 'papa')"), "il dépose les chatons sans qu'on le voie"
     assert g.evaluate("avance(60, () => jeu.S.love.bou != null) && jeu.S.kids.every(k => k.at === 'ecole') && jeu.TRV.includes(jeu.S.love.bou)"), 'il ne va pas laver les vitres'
-    assert g.evaluate("avance(200, () => jeu.S.kids.every(k => k.at === 'maison'))"), "il ne ramène pas les chatons de l'école"
+    assert g.evaluate("avance(450, () => jeu.S.kids.every(k => k.at === 'maison'))"), "il ne ramène pas les chatons de l'école"
     r = g.evaluate("() => { const j = jeu, S = j.S, c = S.cash; S.loi = S.vote = null; j.newDay(); const p = S.cash - c; S.imp = [{ j: 5, t: 19, l: [['Loyer', 19]] }]; S.cash = 50; j.close(); j.payerImp(); return p; }"); clic('Payer ma moitié')
     assert r == 10 and g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [40, 0], f'sa paye ou le partage des impôts est faux : {r}'
     # Ses services : il demande, on accepte, et il remercie quand c'est vraiment fait
-    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .2; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
+    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .28; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
     assert g.evaluate("avance(60, () => jeu.S.love.dem && jeu.S.love.dem.k === 'venir')"), 'il ne demande jamais rien'
     g.evaluate('jeu.ouiA()'); clic('À pied'); assert g.evaluate("jeu.S.love.at === 'maison' && Math.abs(jeu.P.x - 300) < 60"), 'on se téléporte à son travail'
     g.evaluate('jeu.goTo(2395)'); assert g.evaluate("avance(2, () => jeu.S.love.at === 'moi' && !jeu.S.love.dem)"), 'il ne rentre pas avec nous'
+    # L'heure : l'école se dépose le matin, jamais le soir ; la sortie est à 16 h 30, même si on a dormi entre-temps
+    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.love = null; S.jour = 5; S.vac0 = 4; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 1)]; S.kids[1].club = 'foot'; S.tod = .4375; }")
+    assert g.evaluate("jeu.heure()") == '18:30' and g.evaluate("(jeu.emmener(jeu.S.kids[0]), jeu.S.kids[0].at === 'maison' && /18 h 30, l'école est fermée/.test(document.querySelector('#boxB').textContent))"), "on emmène encore les chatons à l'école le soir"
+    g.evaluate("jeu.close(); jeu.S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }"); assert not g.evaluate("avance(5, () => jeu.S.kids.some(k => k.at === 'papa'))"), "l'amoureux part à l'école le soir"
+    g.evaluate("jeu.S.love = null; jeu.S.tod = .02; jeu.S.kids.forEach(k => jeu.deposer(k, 1, 1))")
+    r = g.evaluate("jeu.S.kids.map(k => (jeu.heureN() + (k.t - jeu.S.clock) / jeu.H1).toFixed(2) + jeu.resteT(k))"); assert r == ['16.50 Sortie à 16 h 30.', '18.50 Sortie à 18 h 30.'], f"la sortie de l'école est à la mauvaise heure : {r}"
+    r = g.evaluate("() => { const j = jeu, S = j.S, t = S.tod * j.DAY - S.clock; j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure() >= '22:00', S.kids.every(k => S.clock > k.t), Math.abs(S.tod * j.DAY - S.clock - t) < 1]; }")
+    assert r == [True, True, True], f"dormir dérègle l'heure : {r}"
+    r = g.evaluate("() => { const j = jeu, S = j.S, n = S.jour; j.close(); j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure().slice(0, 2), S.jour - n]; }"); assert r == ['08', 1], f'le réveil sonne à la mauvaise heure : {r}'
+    r = g.evaluate("() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, v: 6, jour: 9, tod: .5, pot: [{ k: 0, t0: 9.5 * 300 - 60, eau: 0 }, null] }); const r = [Math.round(9.5 * j.DAY - j.S.pot[0].t0), j.S.pot[1], j.S.v]; j.load(o); j.S.tod = .28; return r; }"); assert r == [60, None, 7], f'le potager des anciennes parties a bougé : {r}'
     # Un chaton sans écran n'appelle jamais : un frère ou une sœur, sinon l'école
     g.evaluate("() => { const S = jeu.S; jeu.close(); S.love = null; S.kids = [K('Un', 'ecole', 0), K('Deux', 'maison', 1)]; S.kids[0].t0 = S.clock - 100; S.kids[0].t = S.clock - 1; }")
     assert g.evaluate("(() => { const a = jeu.quiAppelle().i; jeu.S.kids.pop(); return [a, jeu.quiAppelle().i.slice(0, 2)]; })()") == ['k:Deux', 'p:'], 'un chaton sans écran appelle encore'
@@ -222,7 +232,7 @@ with sync_playwright() as p:
     assert d.evaluate("Object.keys(jeu.DESSIN).length >= 26"), 'des icônes ont disparu'
     # Les animaux perdus : très rares, un à la fois, tous finissent par venir. On les trouve et on les adopte même avec six animaux et sans poissons
     g.evaluate("() => { const j = jeu; j.close(); j.S.perd = { t: 0, k: '', vus: [] }; j.S.cash = 0; j.S.pets = Array.from({ length: 6 }, () => ({ k: 'pou', n: 'Piou', f: 80, j: 90, at: 'maison' })); j.goTo(2400); }")
-    g.wait_for_timeout(600); assert g.evaluate("!jeu.CAN && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
+    g.wait_for_timeout(600); assert g.evaluate("!jeu.S.perd.k && jeu.S.perd.t > jeu.S.clock + 500"), 'un animal perdu vient trop vite'
     vus = []
     for tour in range(6):
         g.evaluate("jeu.close(); jeu.goTo(2400); jeu.S.perd.t = 1"); g.wait_for_timeout(400); vus.append(g.evaluate("jeu.S.perd.k")); g.evaluate('jeu.chercherCan()')
@@ -275,7 +285,7 @@ with sync_playwright() as p:
     g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
     # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
     r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
-      j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50), d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
-    assert r == [[50, 0, 0], [47, 1, 1], [1, 1, 1], [50, 2, 1], [50, 2, 1], 0], f'livraison du lait : {r}'
+      j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50); S.lait.pr = 0; const d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
+    assert r == [[50, 0, 0], [46, 2, 1], [1, 0, 1], [50, 2, 1], [50, 2, 1], 0], f'livraison du lait : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
