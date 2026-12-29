@@ -268,5 +268,24 @@ with sync_playwright() as p:
     assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
     g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
     assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
+    # Le bus scolaire : un grand message, il prend ceux qui sont à l'arrêt, il part sans les autres, et il les ramène le soir
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.KB = (n, o) => ({ n, coat: 'roux', at: 'maison', top: 'body', head: '', lv: 1, f: 50, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, tabEc: 0, ote: 0, ecr: 0, lim: 60, bloc: 1, ...o });
+      window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== 'play') jeu.close(); jeu.step(.1); } };
+      S.jour = 5; S.vac0 = 4; S.adr = 0; S.love = null; S.loi = S.vote = null; S.grands = []; S.papi = []; S.beaux = {}; S.cash = 50; S.bown = ['uecol']; S.bus = { m: 4, r: 9, rj: -1, s: -1, a: [] }; S.tod = .3 / 24; j.goTo(2400);
+      S.kids = [KB('Un', { bus: 1, cant: 'c', ten: 'uecol' }), KB('Deux', { bus: 1, cant: 'p' }), KB('Trois', { bus: 1, cant: 'p' })]; }""")
+    g.evaluate('jusqua(.4)'); assert g.is_visible('#busB') and 'à l\'arrêt' in g.inner_text('#busB'), 'le message du bus ne se voit pas'
+    g.evaluate("jeu.S.cash = 50; jeu.panier(jeu.S.kids[2])"); [g.click(f'#boxB .item:has-text("{t}")') for t in ('Onigiri', 'Myrtilles', 'Brioche')]; clic('Fermer la boîte')
+    assert g.evaluate("[jeu.S.cash, jeu.S.kids[2].pan.j]") == [49, 5], 'le panier repas ne se prépare pas'
+    g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(2.05); }')
+    assert g.evaluate("[jeu.S.cash, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [42, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
+    assert 'Deux' in g.inner_text('#busB'), "on ne sait pas qui a raté le bus"
+    g.evaluate('jusqua(4.2)'); r = g.evaluate("jeu.S.kids.map(k => k.log.map(l => l.t).join(' '))"); assert 'à la cantine' in r[0] and 'son panier' in r[2] and g.evaluate('!jeu.S.kids[2].pan && jeu.S.kids[0].f > 95'), f'cantine ou panier : {r}'
+    g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
+    g.evaluate('() => { window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== "play") jeu.close(); jeu.step(.1); } }; jusqua(9.3); }')
+    assert g.evaluate("[jeu.S.kids[0].at, jeu.S.kids[0].top, jeu.S.kids[2].at]") == ['maison', 'body', 'maison'], 'le bus ne ramène pas les chatons, ou garde leur tenue'
+    # Sans assez de poissons, on ne monte pas ; pendant les vacances, pas de bus ; et la carte ne montre pas un bus qui ne passe pas
+    r = g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.jour++; S.tod = 1.6 / 24; S.cash = 1; const n = j.embarque([S.kids[0]])[1].length, a = [n, S.cash, S.kids[0].at]; S.vac0 = S.jour - 11; return [...a, j.aPrendre().length, j.busOu().length]; }"); assert r == [1, 1, 'maison', 0, 0], f'bus sans poissons ou en vacances : {r}'
+    for a in ('bus', 'cant', 'tenu'): g.evaluate("a => { jeu.close(); jeu.open('phone'); jeu.app(a); }", a); assert g.evaluate("document.querySelector('#pScreen').children.length") > 3, f'page vide : {a}'
+    g.evaluate('jeu.close(); jeu.S.kids = []; jeu.goTo(2400)')
     assert not erreurs, erreurs
 print('Tout va bien.')
