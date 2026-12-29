@@ -116,9 +116,30 @@ with sync_playwright() as p:
     assert g.evaluate("jeu.JARDQ.every((q, i) => jeu.VOIS.filter(v => v.j === i).length >= 1 && jeu.SPOTS.find(s => s.vois === i).x > -9000)"), 'un endroit manque au bout de la rue'
     g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS[0].x)"); g.wait_for_timeout(400); assert g.evaluate("jeu.JARDQ[jeu.VOIS[0].j].t") in g.evaluate(bouton), 'on ne peut pas jouer au bout de la rue'
     for i in range(g.evaluate('jeu.JARDQ.length')):
-        g.evaluate('i => { jeu.close(); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150)
-        if g.evaluate('i => !!jeu.JARDQ[i].f', i): g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
+        g.evaluate('i => { jeu.close(); jeu.goTo(jeu.SPOTS.find(s => s.vois === i).x); jeu.jeuJardin(i); }', i); g.wait_for_timeout(150)
+        if i == 7: g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
+        elif g.evaluate('i => !!jeu.JARDQ[i].f', i): assert g.evaluate("!!jeu.TRAMP || !document.querySelector('#box').hidden"), f'endroit où il ne se passe rien : {i}'
         else: assert g.evaluate("!!document.querySelector('#boxB').jeu"), f'endroit sans jeu : {i}'
+    # Le bout de la rue : le trampoline fait vraiment sauter, la sardine nourrit une fois par jour, et le labyrinthe a toujours une sortie
+    g.evaluate("jeu.close(); jeu.goTo(jeu.VOIS.find(q => q.j === 0).x); jeu.rebondir()"); g.wait_for_timeout(500); assert g.evaluate('jeu.P.y') < -150, 'le trampoline ne fait pas sauter'
+    assert g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.ventre = 20; delete S.last.jp1; j.plaisir(1); const a = S.ventre; j.close(); j.plaisir(1); return [a, S.ventre]; }") == [45, 45], 'la sardine ne nourrit pas, ou nourrit sans fin'
+    assert g.evaluate("() => { for (let i = 0; i < 20; i++) { jeu.close(); jeu.labyrinthe(); const l = document.querySelector('#boxB').labo, vu = new Set([0]), f = [0]; while (f.length) { const n = f.pop(); l.ou[n].forEach((o, d) => { const m = l.va(n, d); if (o && !vu.has(m)) { vu.add(m); f.push(m); } }); } if (vu.size !== 64) return false; } return true; }"), 'un labyrinthe sans sortie'
+    # Un bébé ressemble à ses deux parents, quel que soit l'animal : dessiné sans erreur, et différent de chacun d'eux
+    r = g.evaluate("""() => { const j = jeu, im = k => j.kidPic({ coat: k, top: '', head: '' }, 120, 120).toDataURL(), mal = []; for (const b of [...Object.keys(j.ESPECES), 'noir', 'creme', 'pie']) for (let n = 0; n < 6; n++) { const k = j.mixte('roux', b, n), q = im(k); if (q === im('roux') || q === im(b)) mal.push(k); if (j.ESPECES[b] && !/^mi-chat mi-/.test(j.miQuoi(k))) mal.push(b); } return mal; }""")
+    assert not r, f'des bébés ne ressemblent pas à leurs parents : {r}'
+    # Avec un amoureux ours : l'œuf est un mélange, on le dépose à la couveuse géante (8 poissons), il éclot, et la partie s'en souvient
+    appuie = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = 5; S.kids = []; S.couv = []; S.oeuf = null; S.cash = 100; S.jour = 4; while (j.pleinC(S.jour)) S.jour++; S.love = { i: Object.keys(j.GENS).find(i => j.GENS[i].coat === 'ours'), p: 90, st: 2, at: 'ville', j: 80 }; j.pondre(); }""")
+    g.evaluate(appuie, 'Pondre mon œuf'); assert g.evaluate("jeu.miQuoi(jeu.S.oeuf.c)") == 'mi-chat mi-ours', "le bébé ne ressemble pas à l'ours"
+    g.evaluate('jeu.close(); jeu.couvSheet()'); g.evaluate(appuie, 'Déposer mon œuf'); assert g.evaluate('[jeu.S.cash, jeu.S.oeuf, jeu.S.couv.length]') == [92, None, 1], "l'œuf n'est pas déposé pour 8 poissons"
+    g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700); assert g.evaluate('jeu.S.couv.length') == 1, "l'œuf de la couveuse est perdu"
+    g.evaluate('jeu.close(); jeu.couvStep(200); jeu.couvStep(.1)'); assert g.evaluate("jeu.WAITING.some(n => /venir le voir/.test(n.t))"), 'la couveuse géante ne prévient pas'
+    g.evaluate('jeu.S.oeuf = { c: "gris", h: 5 }; jeu.adopt(jeu.S.couv[0].c, jeu.S.couv[0])'); g.evaluate(appuie, 'son prénom'); assert g.evaluate("[jeu.S.couv.length, jeu.S.oeuf.c, jeu.S.kids.length, jeu.miQuoi(jeu.S.kids[0].coat)]") == [0, 'gris', 1, 'mi-chat mi-ours'], "le chaton ne sort pas de la couveuse"
+    # Certains jours, c'est complet : on ne paye rien, on est prévenu le lendemain. Et la couveuse de la maison chauffe plus vite
+    r = g.evaluate("() => { const j = jeu, S = j.S, l = Array.from({ length: 200 }, (_, i) => j.pleinC(i)), n = l.filter(Boolean).length; S.jour = l.findIndex((p, i) => p && i > 5); j.close(); j.couvSheet(); const t = document.querySelector('#boxB').textContent; S.couvA = 1; S.jour++; j.couvJour(); return [n > 20 && n < 90, l.some((p, i) => p && l[i + 1]), /Déposer/.test(t), S.couvA]; }")
+    assert r == [True, False, False, 0], f'la couveuse complète se trompe : {r}'
+    r = g.evaluate("() => { const j = jeu, S = j.S, h = own => { S.own = S.own.filter(i => i !== 'd_couv').concat(own); S.oeuf = { c: 'gris', h: 0 }; j.oeufStep(10); return S.oeuf.h; }, a = h([]), b = h(['d_couv']); h([]); S.oeuf = S.love = null; S.kids = []; j.close(); return b / a; }")
+    assert r > 2.5, 'la couveuse de la maison ne sert à rien'
     # L'œuf poilu : on le pond, il chauffe tout seul et quand on le couve, il prévient, il éclot, et il survit à la fermeture du jeu
     r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = S.tai = 5; S.kids = []; S.oeuf = null; S.cash = 50; j.pondre('gris'); [...document.querySelectorAll('#boxB button')].find(b => /Pondre mon œuf/.test(b.textContent)).click(); return [S.oeuf.c, S.oeuf.h, S.cash]; }""")
     assert r == ['gris', 0, 50], f"l'œuf n'est pas pondu : {r}"
@@ -262,7 +283,7 @@ with sync_playwright() as p:
     # Les mots du prof ne se répètent pas, il y a plusieurs notes par jour, et l'amoureux en parle, content ou non
     r = g.evaluate("""() => { const j = jeu, S = j.S, G = JSON.stringify([S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash]); S.mots = []; j.mot('ecol', 'Demain : fête. Venez !'); j.mot('ecol', "Aujourd'hui : fête. Venez !"); j.mot('ecol', 'Les vacances commencent dans deux jours.'); j.mot('ecol', 'Demain, ce sont les vacances !'); j.mot('ecol', 'Un : Il débute, mais il est curieux de tout.');
       for (let i = 0; i < 9; i++) j.mot('ecol', j.HISTM[i % 2]); const m = S.mots.map(q => q.t); S.kids.forEach(k => { k.nts = []; j.noteDe(k); }); const n = S.kids.every(k => k.nts.length > 1 && new Set(k.nts.map(q => q.m)).size === k.nts.length), dit = [19, 15, 11, 5].map(v => { S.kids.forEach(k => k.nts = [{ j: S.jour, m: 'Lecture', v, c: '' }]); const a = j.WAITING.length; S.cade = null; return j.ecoleAmo() && !!S.cade === v > 13 && j.WAITING.length === a + 1 && j.WAITING.pop().t.includes(v + ' sur 20 en lecture'); });
-      const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
+      S.missions = []; const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
       [S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash] = JSON.parse(G); return [m.length === new Set(m).size && m.length === 4, n, dit.every(Boolean), cad]; }""")
     assert r == [True, True, True, True], f"mots du prof, notes ou messages de l'amoureux : {r}"
     g.evaluate("jeu.S.jour = jeu.S.evc = 9; jeu.S.tod = .41"); assert g.evaluate("avance(5, () => jeu.SONNE && /Demain, ce sont les vacances/.test(jeu.SONNE.txt))"), "personne n'appelle la veille des vacances"
@@ -282,6 +303,21 @@ with sync_playwright() as p:
     assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
     g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
     assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
+    # Le lait : un tout-petit boit au biberon ; on verse, on mélange au doigt ou en secouant, et rien n'est perdu
+    g.evaluate('''() => { const j = jeu, S = j.S; j.close(); S.lait = { pou: 2, pr: 0, liv: 0, vu: 0 }; S.kids.length = 1; const k = S.kids[0]; k.at = 'maison'; k.veut = ''; k.f = 20; k.bib = 1; k.bbr = 0; j.preparerB(k); }''')
+    for _ in range(3): g.wait_for_timeout(350); g.evaluate("document.querySelector('#boxB').jeu.tap(240, 170)")
+    g.wait_for_timeout(1100); cadre = g.evaluate("() => { const r = document.querySelector('canvas.jeu').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+    g.mouse.move(*cadre); g.mouse.down(); g.wait_for_function("document.querySelector('#boxB').jeu.e > .76"); g.mouse.up(); g.wait_for_timeout(1100)
+    g.evaluate('''async () => { const q = document.querySelector('#boxB').jeu; for (let i = 0; i < 25; i++) { dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: i % 6 < 3 ? 14 : -14, y: 9.8, z: 0 } })); await new Promise(r => setTimeout(r, 16)); } }''')
+    assert g.evaluate("document.querySelector('#boxB').jeu.m") > .02, 'secouer le téléphone ne mélange pas'
+    g.mouse.down()
+    for i in range(70): g.mouse.move(cadre[0], cadre[1] + (80 if i % 2 else -80))
+    g.mouse.up(); g.wait_for_timeout(1300); assert g.evaluate('[jeu.S.lait.pou, jeu.S.lait.pr]') == [1, 1], 'le biberon préparé est perdu'
+    g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
+    # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
+    r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
+      j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50); S.lait.pr = 0; const d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
+    assert r == [[50, 0, 0], [46, 2, 1], [1, 0, 1], [50, 2, 1], [50, 2, 1], 0], f'livraison du lait : {r}'
     # Le bus scolaire : un grand message, il prend ceux qui sont à l'arrêt, il part sans les autres, et il les ramène le soir
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.KB = (n, o) => ({ n, coat: 'roux', at: 'maison', top: 'body', head: '', lv: 1, f: 50, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, tabEc: 0, ote: 0, ecr: 0, lim: 60, bloc: 1, ...o });
       window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== 'play') jeu.close(); jeu.step(.1); } };
