@@ -5021,7 +5021,7 @@ const arriveA = r => { // au bout d'une étape
 };
 const papaStep = () => {
   const L = S.love, p = S.kids.filter(k => k.at === 'papa'); if (!vit()) return p.forEach(k => k.at = 'maison'); if (!REC) { occStep(); repasStep(); }
-  if (L.at === 'moi' && !p.length && heuresA(0, .5) && !REC && mode === 'play' && !P.traj && !P.act && !P.car && !RIDE && !S.sej && !feteIci() && !(ROOM && (ROOM.vac || ROOM.id === 'lune'))) { L.px = moix(); L.bou = L.tr = L.file = null; L.at = 'maison'; placeAmo(); dit(`: « Il est ${heure().replace(':', ' h ')}, je file au travail ! Passe me voir : ${zone(lieuTrav())}. »`, 'local'); return save(); }
+  if (L.at === 'moi' && !p.length && heuresA(0, .5) && !REC && mode === 'play' && !P.traj && !P.act && !P.car && !RIDE && !S.sej && !feteMoi() && !(ROOM && (ROOM.vac || ROOM.id === 'lune'))) { L.px = moix(); L.bou = L.tr = L.file = null; L.at = 'maison'; placeAmo(); dit(`: « Il est ${heure().replace(':', ' h ')}, je file au travail ! Passe me voir : ${zone(lieuTrav())}. »`, 'local'); return save(); }
   if (L.at === 'moi' && !p.length) L.bou = L.tr = L.px = L.file = null; if (L.tr && S.clock >= L.tr.t) return arriveA(L.tr); if (!L.tr && p.length) p.forEach(k => k.at = 'maison');
   if (REC) return; demAStep(); if (L.at !== 'maison' || trajet()) return; const f = feteIci(); if (f && f.me && f.cit && f.cit.includes(amoId(L.i))) { L.bou = L.tr = L.px = null; return; } // il est à notre fête
   const auto = L.auto !== 0, fin = S.kids.filter(k => k.at === 'ecole' && S.clock > k.t && !(k.vient > S.clock)), ditC = L.dem && L.dem.k === 'chatons';
@@ -5080,6 +5080,7 @@ const auTrav = () => { if (!heuresA()) return false; toast(`${AMOURS[S.love.i].n
 /* Les journées chargées : il prévient la veille, et te demande de t'occuper des chatons */
 const occTxt = j => { const m = occA(j) === 'matin', n = noms(S.kids.filter(k => k.ec)), d = j > S.jour ? 'Demain' : 'Aujourd\'hui'; return m ? `${d}, je commence à 8 h, il y a beaucoup de vitres à laver. Je ne peux pas emmener ${n} à l'école. Tu peux t'en occuper, toi ?` : `${d}, je travaille jusqu'à 19 h. Je ne peux pas aller chercher ${n} à l'école à 16 h 30. Tu peux t'en occuper, toi ?`; };
 const occOui = () => { S.love.oko = S.love.oc; S.love.j = 100; save(); }, occNon = () => { S.love.arr = S.love.oc; if (S.love.dem && S.love.dem.k === 'chatons') nonA(); save(); };
+const feteMoi = () => { const f = feteIci(); return f && f.me; }; // notre fête à nous, pas une fête ailleurs en ville
 const occStep = () => {
   const L = S.love; if (mode !== 'play' || SONNE || S.sej) return; const veille = S.tod > .46 && S.tod < .95, j = S.jour + (veille ? 1 : 0), o = occA(j); if (!o || !veille && S.tod > hA(o === 'matin' ? 10 : 16)) return;
   if (L.oc !== j) { L.oc = j; if (!veille) L.ocm = j; const t = occTxt(j), id = amoId(L.i), rate = () => dit(`: « ${t} » Touche pour répondre`); dire(id, t); save(); if (AMOURS[L.i].j) return rate(); return appelle({ i: id, occ: 1, txt: t, rate, op: [['Oui, je m\'en occupe', () => { occOui(); finAppel(); return 'Merci, tu me sauves la journée !'; }], ['Je ne peux pas', () => { occNon(); finAppel(); return 'Pas grave ! Je m\'arrange avec mon chef, et je m\'occupe des chatons.'; }]] }); }
@@ -5107,7 +5108,7 @@ const dinerD = () => { const L = S.love, a = AMOURS[L.i], p = mangeD(), M = MENU
   scenette('À table !', t => { FOND.maison(t); const mg = t > 1.400; chat(amo(L.i), 104, 304, { s: 1.900, dir: 1, ex: 'happy', st: mg && t % 1.400 > .5 ? 'eat' : '' }); moiC(392, 304, { s: 1.700, dir: -1, ex: 'happy', st: mg && t % 1.600 < .9 ? 'eat' : '' }); k.forEach((q, i) => kidCat(q, 190 + i * 52, 250, { ex: 'happy', st: mg && (t + i) % 1.500 > .6 ? 'eat' : '', s: 1 })); rr(150, 256, 190, 14, 6, '#fff'); li('#a8734a', 10, 170, 270, 170, 336); li('#a8734a', 10, 320, 270, 320, 336); p.l.forEach((id, i) => { const x = 245 + (i - (p.l.length - 1) / 2) * 60, z = clamp(1 - (t - 2.200 - i * .9) / .8, 0, 1); ci(x, 255, 24, '#e8eef4', 5); if (z > .05) food(id, x, 254, z); }); if (t > 2.500) for (let i = 0; i < 6; i++) { const q = (t * .5 + i / 6) % 1; heart(70 + i * 14, 170 - q * 120, 8, '#ff5a7d'); } }, `${a.n} a cuisiné tes courses. « ${M ? M[2] : 'C\'était délicieux. Merci pour les courses !'} »`, null, 'C\'était délicieux', 4.200); };
 const repasStep = () => {
   const L = S.love, p = L.pan; if (!p || mode !== 'play' || S.sej) return; const ici = ROOM && ROOM.id === 'home' && !HOTE, soir = S.tod >= hA(17) && S.tod < .95, tard = S.tod > hA(22) && S.tod < .95 || S.jour > p.j;
-  if (ici && (soir || S.jour > p.j) && (chezNous() || L.at === 'moi') && !P.act && !P.traj && !SONNE && !feteIci()) return dinerD();
+  if (ici && (soir || S.jour > p.j) && (chezNous() || L.at === 'moi') && !P.act && !P.traj && !SONNE && !feteMoi()) return dinerD();
   if (!tard || ici && chezNous()) return; const q = mangeD(), g = q.l[q.l.length - 1]; S.sac[g] = (S.sac[g] || 0) + 1; dit(`: « ${MENUS[q.m] ? MENUS[q.m][2] : 'Un régal, merci pour les courses !'} Je t'ai gardé une part. » Elle est dans ton sac`);
 };
 const demAStep = () => {
