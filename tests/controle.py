@@ -9,13 +9,17 @@ with sync_playwright() as p:
     def page():
         g = nav.new_context(viewport={'width': 412, 'height': 860}).new_page()
         g.on('pageerror', lambda e: erreurs.append(str(e))); g.goto(PAGE); g.wait_for_timeout(1500); return g
-    g = page(); g.click('#go'); g.wait_for_timeout(3000)
+    # La toute première fois, le film de la naissance passe ; on peut le sauter, et la partie est déjà gardée
+    g = page(); g.click('#go'); g.wait_for_timeout(1000); assert g.is_visible('#filmX') and not g.is_visible('#bPhone'), 'le film du début ne se lance pas'
+    for i in range(g.evaluate('jeu.FILMS.length')): g.evaluate('i => { jeu.FILM.i = i; jeu.FILM.t = jeu.FILMS[i].d / 2; }', i); g.wait_for_timeout(150)
+    g.evaluate('jeu.FILM.t = 99'); g.wait_for_timeout(300); assert not g.evaluate('jeu.FILM') and g.is_visible('#bPhone'), 'le film du début ne finit pas'
+    g.evaluate('jeu.film()'); g.wait_for_timeout(200); g.click('#filmX'); g.wait_for_timeout(1000)
     assert g.is_visible('#bPhone'), 'le jeu ne démarre pas'
     assert g.evaluate("JSON.parse(localStorage.getItem('chat-1')).started"), 'la partie ne se sauvegarde plus'
     g = page(); g.click('#bSauv'); g.set_input_files('#sauvB input[type=file]', str(TEMOIN)); g.wait_for_timeout(800)
     for cle, texte in json.loads(TEMOIN.read_text())['donnees'].items():
         assert g.evaluate('k => localStorage.getItem(k)', cle.replace('vieux-jeu', 'chat')) == texte.replace('vieux-jeu', 'chat'), f'partie mal remise : {cle}'
-    g.click('#sauvX'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(2000)
+    g.click('#sauvX'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(2000); assert not g.evaluate('jeu.FILM'), 'le film revient à chaque partie'
     s = g.evaluate("JSON.parse(localStorage.getItem('chat-1'))")
     assert s['name'] == 'Minou' and s['cash'] >= 4321 and s['fans'] >= 777, 'ancienne partie abîmée'
     # En visite chez un autre joueur, on ne retrouve ni sa propre fête ni sa propre maison
@@ -90,13 +94,25 @@ with sync_playwright() as p:
     # Sans le château en carton, la maison est petite dehors comme dedans, quoi qu'on possède ; avec lui, elle est grande
     r = g.evaluate("""() => { const j = jeu, f = o => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: 5, kids: [], cop: [], obj: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1', ...o });
       return [f(), f({ mais: 1 }), f({ mais: 0 }), f({ kids: [{}], own: ['h1', 'h2', 'c1', 'c3', 'd_jacu', 'd_glit'] }), f({ own: ['h3'] }), f({ own: ['h3', 'c1'], mais: 2 })].map(s => [j.taille(s), j.planDe(s).k, j.planDe(s).r - j.planDe(s).l, j.coinDe(s).l.map(q => q.k).join(' ')]); }""")
-    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 522, '']], f'maison et façade ne vont pas ensemble : {r}'
+    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 672, '']], f'maison et façade ne vont pas ensemble : {r}'
     # Les meubles gardés servent encore dans la petite maison, et le château la rend grande sans rien perdre
     g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     r = g.evaluate("""() => { const j = jeu, S = j.S; S.own = S.own.filter(i => i !== 'h3'); S.own.push('d_jacu', 'c1'); S.mais = 5; S.cash = 1500; j.placeHome(); j.inviteStar(0); const sans = /il faut une chambre d'amis/.test(document.querySelector('#box').textContent); j.close();
       const H = j.rm('home'), sp = () => j.SPOTS.filter(s => s.id === 'hjac' && s.x > H.x && s.x < H.x + H.w && s.if()).length, a = [sans, H.w < 3000, sp()], n = S.own.length; j.agrandir();
       [...document.querySelectorAll('#box button')].find(b => /Construire/.test(b.textContent)).click(); return [...a, S.cash, S.own.length - n, H.w, sp()]; }""")
     assert r == [True, True, 1, 500, 1, 7700, 1], f'château ou meubles gardés : {r}'
+    # Même avec le château, la voiture est dehors, sous l'abri, et on la prend là
+    r = g.evaluate("() => { const j = jeu; j.close(); if (j.ROOM) j.leave(); j.P.car = false; j.goTo(j.autoX()); return [j.S.own.includes('h3'), j.planDe(j.S).ab]; }"); g.wait_for_timeout(500)
+    assert r == [True, 112] and 'Prendre ma voiture' in g.evaluate("document.querySelector('#bDo').textContent"), f'pas de voiture sous son abri : {r}'
+    # Toutes les maisons ont leur porte de sortie, même le minuscule carton
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [S.own, S.mais], H = j.rm('home'), l = [[0, 0], [1, 0], [2, 0], [5, 1]].map(([m, h]) => { S.own = o[0].filter(i => i !== 'h3').concat(h ? ['h3'] : []); S.mais = m; j.placeHome();
+      const v = document.createElement('canvas'); v.width = v.height = 200; j.render(v.getContext('2d'), 200, 200, H.x + 90, -198, 2, 1, { still: 1 }); return [...v.getContext('2d').getImageData(20, 100, 1, 1).data].slice(0, 3).join(); }); [S.own, S.mais] = o; j.placeHome(); return l; }""")
+    assert r == ['47,158,107'] * 4, f'une maison sans porte : {r}'
+    # Un tableau : on l'achète, on le fait glisser, il reste où on l'a mis, et il rentre dans une maison plus petite
+    g.evaluate("() => { const j = jeu; j.close(); j.S.tabx = []; j.S.cash = 100; j.enter(j.rm('home')); j.tabSheet(); }"); g.click('#boxB .item >> nth=0'); q = g.locator('#boxB canvas.big').bounding_box(); av = g.evaluate('({ ...jeu.S.tabx[0] })')
+    g.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); g.mouse.down(); g.mouse.move(q['x'] + q['width'] * .8, q['y'] + q['height'] * .3, steps=4); g.mouse.up(); g.click('text=Accrocher ici')
+    ap = g.evaluate("JSON.parse(localStorage.getItem(jeu.KEY)).tabx[0]"); assert g.evaluate('jeu.S.cash') < 100 and ap['x'] > av['x'], f'le tableau ne se place pas : {av} {ap}'
+    assert g.evaluate("() => { const j = jeu, S = j.S, o = [S.own, S.mais]; S.own = S.own.filter(i => i !== 'h3'); S.mais = 0; const x = j.tabX({ x: 6000, w: 140 }); [S.own, S.mais] = o; return x < 640; }"), 'un tableau sort de la petite maison'
     # La rue Moustache est remplie jusqu'au bout, sans trou ; on sonne chez les voisins et chaque jardin a son jeu
     r = g.evaluate("""() => { const j = jeu, essai = own => { j.S.own = own; j.placeHome(); const l = j.VOIS, d = j.RUEX(j.KEY); return l.every((q, i) => !i || Math.abs(l[i - 1].x + l[i - 1].l - q.x - q.r) < 1) && l.at(-1).x + l.at(-1).l <= -7460; }; return [essai(['h3']), essai([]), essai(['c1', 'c2', 'c3'])]; }""")
     assert r == [True] * 3, f'un trou dans la rue Moustache : {r}'
@@ -226,7 +242,7 @@ with sync_playwright() as p:
     # Les mots du prof ne se répètent pas, il y a plusieurs notes par jour, et l'amoureux en parle, content ou non
     r = g.evaluate("""() => { const j = jeu, S = j.S, G = JSON.stringify([S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash]); S.mots = []; j.mot('ecol', 'Demain : fête. Venez !'); j.mot('ecol', "Aujourd'hui : fête. Venez !"); j.mot('ecol', 'Les vacances commencent dans deux jours.'); j.mot('ecol', 'Demain, ce sont les vacances !'); j.mot('ecol', 'Un : Il débute, mais il est curieux de tout.');
       for (let i = 0; i < 9; i++) j.mot('ecol', j.HISTM[i % 2]); const m = S.mots.map(q => q.t); S.kids.forEach(k => { k.nts = []; j.noteDe(k); }); const n = S.kids.every(k => k.nts.length > 1 && new Set(k.nts.map(q => q.m)).size === k.nts.length), dit = [19, 15, 11, 5].map(v => { S.kids.forEach(k => k.nts = [{ j: S.jour, m: 'Lecture', v, c: '' }]); const a = j.WAITING.length; S.cade = null; return j.ecoleAmo() && !!S.cade === v > 13 && j.WAITING.length === a + 1 && j.WAITING.pop().t.includes(v + ' sur 20 en lecture'); });
-      const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
+      S.missions = []; const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
       [S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash] = JSON.parse(G); return [m.length === new Set(m).size && m.length === 4, n, dit.every(Boolean), cad]; }""")
     assert r == [True, True, True, True], f"mots du prof, notes ou messages de l'amoureux : {r}"
     g.evaluate("jeu.S.jour = jeu.S.evc = 9; jeu.S.tod = .41"); assert g.evaluate("avance(5, () => jeu.SONNE && /Demain, ce sont les vacances/.test(jeu.SONNE.txt))"), "personne n'appelle la veille des vacances"
