@@ -9,13 +9,17 @@ with sync_playwright() as p:
     def page():
         g = nav.new_context(viewport={'width': 412, 'height': 860}).new_page()
         g.on('pageerror', lambda e: erreurs.append(str(e))); g.goto(PAGE); g.wait_for_timeout(1500); return g
-    g = page(); g.click('#go'); g.wait_for_timeout(3000)
+    # La toute première fois, le film de la naissance passe ; on peut le sauter, et la partie est déjà gardée
+    g = page(); g.click('#go'); g.wait_for_timeout(1000); assert g.is_visible('#filmX') and not g.is_visible('#bPhone'), 'le film du début ne se lance pas'
+    for i in range(g.evaluate('jeu.FILMS.length')): g.evaluate('i => { jeu.FILM.i = i; jeu.FILM.t = jeu.FILMS[i].d / 2; }', i); g.wait_for_timeout(150)
+    g.evaluate('jeu.FILM.t = 99'); g.wait_for_timeout(300); assert not g.evaluate('jeu.FILM') and g.is_visible('#bPhone'), 'le film du début ne finit pas'
+    g.evaluate('jeu.film()'); g.wait_for_timeout(200); g.click('#filmX'); g.wait_for_timeout(1000)
     assert g.is_visible('#bPhone'), 'le jeu ne démarre pas'
     assert g.evaluate("JSON.parse(localStorage.getItem('chat-1')).started"), 'la partie ne se sauvegarde plus'
     g = page(); g.click('#bSauv'); g.set_input_files('#sauvB input[type=file]', str(TEMOIN)); g.wait_for_timeout(800)
     for cle, texte in json.loads(TEMOIN.read_text())['donnees'].items():
         assert g.evaluate('k => localStorage.getItem(k)', cle.replace('vieux-jeu', 'chat')) == texte.replace('vieux-jeu', 'chat'), f'partie mal remise : {cle}'
-    g.click('#sauvX'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(2000)
+    g.click('#sauvX'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(2000); assert not g.evaluate('jeu.FILM'), 'le film revient à chaque partie'
     s = g.evaluate("JSON.parse(localStorage.getItem('chat-1'))")
     assert s['name'] == 'Minou' and s['cash'] >= 4321 and s['fans'] >= 777, 'ancienne partie abîmée'
     # En visite chez un autre joueur, on ne retrouve ni sa propre fête ni sa propre maison
