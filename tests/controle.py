@@ -94,13 +94,25 @@ with sync_playwright() as p:
     # Sans le château en carton, la maison est petite dehors comme dedans, quoi qu'on possède ; avec lui, elle est grande
     r = g.evaluate("""() => { const j = jeu, f = o => ({ ...JSON.parse(localStorage.getItem('chat-1')), mais: 5, tai: 5, kids: [], cop: [], obj: [], own: [], adr: 0, guest: null, bout: null, cle: 'chat-1', ...o });
       return [f(), f({ mais: 1 }), f({ mais: 0 }), f({ kids: [{}], own: ['h1', 'h2', 'c1', 'c3', 'd_jacu', 'd_glit'] }), f({ own: ['h3'] }), f({ own: ['h3', 'c1'], mais: 2 })].map(s => [j.taille(s), j.planDe(s).k, j.planDe(s).r - j.planDe(s).l, j.coinDe(s).l.map(q => q.k).join(' ')]); }""")
-    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 522, '']], f'maison et façade ne vont pas ensemble : {r}'
+    assert r == [[2, 'petit', 336, ''], [1, 'petit', 336, ''], [0, 'mini', 336, ''], [2, 'petit', 636, 'kids jacu glit'], [5, 'grand', 522, ''], [5, 'grand', 672, '']], f'maison et façade ne vont pas ensemble : {r}'
     # Les meubles gardés servent encore dans la petite maison, et le château la rend grande sans rien perdre
     g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(1000)
     r = g.evaluate("""() => { const j = jeu, S = j.S; S.own = S.own.filter(i => i !== 'h3'); S.own.push('d_jacu', 'c1'); S.mais = 5; S.cash = 1500; j.placeHome(); j.inviteStar(0); const sans = /il faut une chambre d'amis/.test(document.querySelector('#box').textContent); j.close();
       const H = j.rm('home'), sp = () => j.SPOTS.filter(s => s.id === 'hjac' && s.x > H.x && s.x < H.x + H.w && s.if()).length, a = [sans, H.w < 3000, sp()], n = S.own.length; j.agrandir();
       [...document.querySelectorAll('#box button')].find(b => /Construire/.test(b.textContent)).click(); return [...a, S.cash, S.own.length - n, H.w, sp()]; }""")
     assert r == [True, True, 1, 500, 1, 7700, 1], f'château ou meubles gardés : {r}'
+    # Même avec le château, la voiture est dehors, sous l'abri, et on la prend là
+    r = g.evaluate("() => { const j = jeu; j.close(); if (j.ROOM) j.leave(); j.P.car = false; j.goTo(j.autoX()); return [j.S.own.includes('h3'), j.planDe(j.S).ab]; }"); g.wait_for_timeout(500)
+    assert r == [True, 112] and 'Prendre ma voiture' in g.evaluate("document.querySelector('#bDo').textContent"), f'pas de voiture sous son abri : {r}'
+    # Toutes les maisons ont leur porte de sortie, même le minuscule carton
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [S.own, S.mais], H = j.rm('home'), l = [[0, 0], [1, 0], [2, 0], [5, 1]].map(([m, h]) => { S.own = o[0].filter(i => i !== 'h3').concat(h ? ['h3'] : []); S.mais = m; j.placeHome();
+      const v = document.createElement('canvas'); v.width = v.height = 200; j.render(v.getContext('2d'), 200, 200, H.x + 90, -198, 2, 1, { still: 1 }); return [...v.getContext('2d').getImageData(20, 100, 1, 1).data].slice(0, 3).join(); }); [S.own, S.mais] = o; j.placeHome(); return l; }""")
+    assert r == ['47,158,107'] * 4, f'une maison sans porte : {r}'
+    # Un tableau : on l'achète, on le fait glisser, il reste où on l'a mis, et il rentre dans une maison plus petite
+    g.evaluate("() => { const j = jeu; j.close(); j.S.tabx = []; j.S.cash = 100; j.enter(j.rm('home')); j.tabSheet(); }"); g.click('#boxB .item >> nth=0'); q = g.locator('#boxB canvas.big').bounding_box(); av = g.evaluate('({ ...jeu.S.tabx[0] })')
+    g.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); g.mouse.down(); g.mouse.move(q['x'] + q['width'] * .8, q['y'] + q['height'] * .3, steps=4); g.mouse.up(); g.click('text=Accrocher ici')
+    ap = g.evaluate("JSON.parse(localStorage.getItem(jeu.KEY)).tabx[0]"); assert g.evaluate('jeu.S.cash') < 100 and ap['x'] > av['x'], f'le tableau ne se place pas : {av} {ap}'
+    assert g.evaluate("() => { const j = jeu, S = j.S, o = [S.own, S.mais]; S.own = S.own.filter(i => i !== 'h3'); S.mais = 0; const x = j.tabX({ x: 6000, w: 140 }); [S.own, S.mais] = o; return x < 640; }"), 'un tableau sort de la petite maison'
     # La rue Moustache est remplie jusqu'au bout, sans trou ; on sonne chez les voisins et chaque jardin a son jeu
     r = g.evaluate("""() => { const j = jeu, essai = own => { j.S.own = own; j.placeHome(); const l = j.VOIS, d = j.RUEX(j.KEY); return l.every((q, i) => !i || Math.abs(l[i - 1].x + l[i - 1].l - q.x - q.r) < 1) && l.at(-1).x + l.at(-1).l <= -7460; }; return [essai(['h3']), essai([]), essai(['c1', 'c2', 'c3'])]; }""")
     assert r == [True] * 3, f'un trou dans la rue Moustache : {r}'
@@ -159,11 +171,11 @@ with sync_playwright() as p:
     assert g.evaluate("avance(30, () => { const r = jeu.S.love.tr; return r && r.q === 'ecole' && jeu.posA(r).la > .5; })"), "on ne le voit pas arriver à l'école"
     assert g.evaluate("Math.abs(jeu.ouA() - jeu.P.x) < 200 && jeu.S.kids.every(k => k.at === 'papa')"), "il dépose les chatons sans qu'on le voie"
     assert g.evaluate("avance(60, () => jeu.S.love.bou != null) && jeu.S.kids.every(k => k.at === 'ecole') && jeu.TRV.includes(jeu.S.love.bou)"), 'il ne va pas laver les vitres'
-    assert g.evaluate("avance(200, () => jeu.S.kids.every(k => k.at === 'maison'))"), "il ne ramène pas les chatons de l'école"
+    assert g.evaluate("avance(450, () => jeu.S.kids.every(k => k.at === 'maison'))"), "il ne ramène pas les chatons de l'école"
     r = g.evaluate("() => { const j = jeu, S = j.S, c = S.cash; S.loi = S.vote = null; j.newDay(); const p = S.cash - c; S.imp = [{ j: 5, t: 19, l: [['Loyer', 19]] }]; S.cash = 50; j.close(); j.payerImp(); return p; }"); clic('Payer ma moitié')
     assert r == 10 and g.evaluate("[jeu.S.cash, jeu.S.imp.length]") == [40, 0], f'sa paye ou le partage des impôts est faux : {r}'
     # Ses services : il demande, on accepte, et il remercie quand c'est vraiment fait
-    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .2; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
+    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .28; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
     assert g.evaluate("avance(60, () => jeu.S.love.dem && jeu.S.love.dem.k === 'venir')"), 'il ne demande jamais rien'
     g.evaluate('jeu.ouiA()'); clic('À pied'); assert g.evaluate("jeu.S.love.at === 'maison' && Math.abs(jeu.P.x - 300) < 60"), 'on se téléporte à son travail'
     g.evaluate('jeu.goTo(jeu.S.love.bou)'); assert g.evaluate("avance(2, () => jeu.S.love.at === 'moi' && !jeu.S.love.dem)"), 'il ne rentre pas avec nous'
@@ -181,6 +193,16 @@ with sync_playwright() as p:
     r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.kids = []; S.vac0 = 4; S.jour = 5; S.tod = j.hA(17.5); S.sac = { su0: 1, su1: 1 }; S.love = { i: 0, p: 80, st: 2, ens: 1, at: 'maison', j: 40, dj: 99, dem: { k: 'courses', m: 1, l: ['su0', 'su1'], a: ['su0', 'su1'], j: 5, ok: 1, t: S.clock + 999 } };
       j.enter(j.rm('home')); const vu = avance(20, () => { const t = document.querySelector('#boxT').textContent; if (j.mode !== 'play' && !/À table/.test(t)) j.close(); return j.mode === 'box' && /cuisin/.test(document.querySelector('#boxB').textContent) && /À table/.test(t); }), L = S.love; j.close(); j.leave(); return [vu, L.dem, L.pan, L.mid.id, S.sac.su0, S.ventre > 95]; }""")
     assert r == [1, None, None, 'su0', 0, True], f'il ne profite pas des courses : {r}'
+    # L'heure : l'école se dépose le matin, jamais le soir ; la sortie est à 16 h 30, même si on a dormi entre-temps
+    g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.love = null; S.jour = 5; S.vac0 = 4; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 1)]; S.kids[1].club = 'foot'; S.tod = .4375; }")
+    assert g.evaluate("jeu.heure()") == '18:30' and g.evaluate("(jeu.emmener(jeu.S.kids[0]), jeu.S.kids[0].at === 'maison' && /18 h 30, l'école est fermée/.test(document.querySelector('#boxB').textContent))"), "on emmène encore les chatons à l'école le soir"
+    g.evaluate("jeu.close(); jeu.S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }"); assert not g.evaluate("avance(5, () => jeu.S.kids.some(k => k.at === 'papa'))"), "l'amoureux part à l'école le soir"
+    g.evaluate("jeu.S.love = null; jeu.S.tod = .02; jeu.S.kids.forEach(k => jeu.deposer(k, 1, 1))")
+    r = g.evaluate("jeu.S.kids.map(k => (jeu.heureN() + (k.t - jeu.S.clock) / jeu.H1).toFixed(2) + jeu.resteT(k))"); assert r == ['16.50 Sortie à 16 h 30.', '18.50 Sortie à 18 h 30.'], f"la sortie de l'école est à la mauvaise heure : {r}"
+    r = g.evaluate("() => { const j = jeu, S = j.S, t = S.tod * j.DAY - S.clock; j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure() >= '22:00', S.kids.every(k => S.clock > k.t), Math.abs(S.tod * j.DAY - S.clock - t) < 1]; }")
+    assert r == [True, True, True], f"dormir dérègle l'heure : {r}"
+    r = g.evaluate("() => { const j = jeu, S = j.S, n = S.jour; j.close(); j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure().slice(0, 2), S.jour - n]; }"); assert r == ['08', 1], f'le réveil sonne à la mauvaise heure : {r}'
+    r = g.evaluate("() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, v: 6, jour: 9, tod: .5, pot: [{ k: 0, t0: 9.5 * 300 - 60, eau: 0 }, null] }); const r = [Math.round(9.5 * j.DAY - j.S.pot[0].t0), j.S.pot[1], j.S.v]; j.load(o); j.S.tod = .28; return r; }"); assert r == [60, None, 7], f'le potager des anciennes parties a bougé : {r}'
     # Un chaton sans écran n'appelle jamais : un frère ou une sœur, sinon l'école
     g.evaluate("() => { const S = jeu.S; jeu.close(); S.love = null; S.kids = [K('Un', 'ecole', 0), K('Deux', 'maison', 1)]; S.kids[0].t0 = S.clock - 100; S.kids[0].t = S.clock - 1; }")
     assert g.evaluate("(() => { const a = jeu.quiAppelle().i; jeu.S.kids.pop(); return [a, jeu.quiAppelle().i.slice(0, 2)]; })()") == ['k:Deux', 'p:'], 'un chaton sans écran appelle encore'
