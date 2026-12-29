@@ -283,7 +283,7 @@ with sync_playwright() as p:
     # Les mots du prof ne se répètent pas, il y a plusieurs notes par jour, et l'amoureux en parle, content ou non
     r = g.evaluate("""() => { const j = jeu, S = j.S, G = JSON.stringify([S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash]); S.mots = []; j.mot('ecol', 'Demain : fête. Venez !'); j.mot('ecol', "Aujourd'hui : fête. Venez !"); j.mot('ecol', 'Les vacances commencent dans deux jours.'); j.mot('ecol', 'Demain, ce sont les vacances !'); j.mot('ecol', 'Un : Il débute, mais il est curieux de tout.');
       for (let i = 0; i < 9; i++) j.mot('ecol', j.HISTM[i % 2]); const m = S.mots.map(q => q.t); S.kids.forEach(k => { k.nts = []; j.noteDe(k); }); const n = S.kids.every(k => k.nts.length > 1 && new Set(k.nts.map(q => q.m)).size === k.nts.length), dit = [19, 15, 11, 5].map(v => { S.kids.forEach(k => k.nts = [{ j: S.jour, m: 'Lecture', v, c: '' }]); const a = j.WAITING.length; S.cade = null; return j.ecoleAmo() && !!S.cade === v > 13 && j.WAITING.length === a + 1 && j.WAITING.pop().t.includes(v + ' sur 20 en lecture'); });
-      const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
+      S.missions = []; const k = S.kids[0], av = [S.obj.length, S.cash]; S.cade = { n: k.n, m: 'Lecture', v: 18 }; k.j = 10; j.cadeauE(k); document.querySelector('#boxB .item').click(); S.jour += 3; k.nts = [{ j: S.jour, m: 'Lecture', v: 18, c: '' }]; j.proposeCad(k); const pro = !!S.cade && S.cade.n === k.n; S.cade = null; S.jour -= 3; const cad = pro && k.j === 100 && S.obj.length === av[0] + 1 && S.cash === av[1]; j.close();
       [S.mots, S.kids, S.love, S.contacts, S.cade, S.obj, S.bown, S.cash] = JSON.parse(G); return [m.length === new Set(m).size && m.length === 4, n, dit.every(Boolean), cad]; }""")
     assert r == [True, True, True, True], f"mots du prof, notes ou messages de l'amoureux : {r}"
     g.evaluate("jeu.S.jour = jeu.S.evc = 9; jeu.S.tod = .41"); assert g.evaluate("avance(5, () => jeu.SONNE && /Demain, ce sont les vacances/.test(jeu.SONNE.txt))"), "personne n'appelle la veille des vacances"
@@ -303,6 +303,21 @@ with sync_playwright() as p:
     assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
     g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
     assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
+    # Le lait : un tout-petit boit au biberon ; on verse, on mélange au doigt ou en secouant, et rien n'est perdu
+    g.evaluate('''() => { const j = jeu, S = j.S; j.close(); S.lait = { pou: 2, pr: 0, liv: 0, vu: 0 }; S.kids.length = 1; const k = S.kids[0]; k.at = 'maison'; k.veut = ''; k.f = 20; k.bib = 1; k.bbr = 0; j.preparerB(k); }''')
+    for _ in range(3): g.wait_for_timeout(350); g.evaluate("document.querySelector('#boxB').jeu.tap(240, 170)")
+    g.wait_for_timeout(1100); cadre = g.evaluate("() => { const r = document.querySelector('canvas.jeu').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+    g.mouse.move(*cadre); g.mouse.down(); g.wait_for_function("document.querySelector('#boxB').jeu.e > .76"); g.mouse.up(); g.wait_for_timeout(1100)
+    g.evaluate('''async () => { const q = document.querySelector('#boxB').jeu; for (let i = 0; i < 25; i++) { dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: i % 6 < 3 ? 14 : -14, y: 9.8, z: 0 } })); await new Promise(r => setTimeout(r, 16)); } }''')
+    assert g.evaluate("document.querySelector('#boxB').jeu.m") > .02, 'secouer le téléphone ne mélange pas'
+    g.mouse.down()
+    for i in range(70): g.mouse.move(cadre[0], cadre[1] + (80 if i % 2 else -80))
+    g.mouse.up(); g.wait_for_timeout(1300); assert g.evaluate('[jeu.S.lait.pou, jeu.S.lait.pr]') == [1, 1], 'le biberon préparé est perdu'
+    g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
+    # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
+    r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
+      j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50); S.lait.pr = 0; const d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
+    assert r == [[50, 0, 0], [46, 2, 1], [1, 0, 1], [50, 2, 1], [50, 2, 1], 0], f'livraison du lait : {r}'
     # Toutes les maisons ont un numéro ; un copain invite, et l'adresse de l'invitation mène à sa porte
     r = g.evaluate("""() => { const j = jeu, S = j.S, m = j.MAISONN.map(m => j.numero(j.porteM(m))), rue = j.MAISONN.map(m => j.adresse(j.porteM(m))); j.close(); S.sej = null; S.anv = null; S.anvJ = -9; S.jour = 20; S.tod = .2; S.cop = [];
       S.kids = ['Un', 'Deux'].map(n => ({ n, coat: 'roux', at: 'maison', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 }));
