@@ -246,5 +246,20 @@ with sync_playwright() as p:
     assert g.evaluate("(jeu.S.phc = [], [0, 1, 2, 3].map(c => jeu.evDu(94 + 14 * c + 3)[0]).join())") == 'kerm,kerm,kerm,kerm', 'les autres fêtes de l\'école ont disparu'
     g.evaluate("() => { if (!jeu.S.kids.length) throw Error('il faut un chaton pour cet essai'); jeu.close(); jeu.open('phone'); jeu.app('clas'); }")
     assert 'dans 9 jours' in g.inner_text('#pScreen'), "l'appli annonce une mauvaise date de photo"
+    # Le lait : un tout-petit boit au biberon ; on verse, on mélange au doigt ou en secouant, et rien n'est perdu
+    g.evaluate('''() => { const j = jeu, S = j.S; j.close(); S.lait = { pou: 2, pr: 0, liv: 0, vu: 0 }; S.kids.length = 1; const k = S.kids[0]; k.at = 'maison'; k.veut = ''; k.f = 20; k.bib = 1; k.bbr = 0; j.preparerB(k); }''')
+    for _ in range(3): g.wait_for_timeout(350); g.evaluate("document.querySelector('#boxB').jeu.tap(240, 170)")
+    g.wait_for_timeout(1100); cadre = g.evaluate("() => { const r = document.querySelector('canvas.jeu').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
+    g.mouse.move(*cadre); g.mouse.down(); g.wait_for_function("document.querySelector('#boxB').jeu.e > .76"); g.mouse.up(); g.wait_for_timeout(1100)
+    g.evaluate('''async () => { const q = document.querySelector('#boxB').jeu; for (let i = 0; i < 25; i++) { dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: i % 6 < 3 ? 14 : -14, y: 9.8, z: 0 } })); await new Promise(r => setTimeout(r, 16)); } }''')
+    assert g.evaluate("document.querySelector('#boxB').jeu.m") > .02, 'secouer le téléphone ne mélange pas'
+    g.mouse.down()
+    for i in range(70): g.mouse.move(cadre[0], cadre[1] + (80 if i % 2 else -80))
+    g.mouse.up(); g.wait_for_timeout(1300); assert g.evaluate('[jeu.S.lait.pou, jeu.S.lait.pr]') == [1, 1], 'le biberon préparé est perdu'
+    g.evaluate("[...document.querySelectorAll('#boxB button')].find(b => /Donner le biberon/.test(b.textContent)).click()"); assert g.evaluate('jeu.S.lait.pr === 0 && jeu.S.kids[0].f >= 80'), 'le chaton ne boit pas'
+    # La livraison du matin : payée seulement si on l'a demandée, jamais sans message, jamais à moitié
+    r = g.evaluate('''() => { const j = jeu, S = j.S, dit = () => j.WAITING.filter(w => w.n === 'Laitier Doudou').length, jour = c => { S.cash = c; const n = dit(); j.laitJour(); return [S.cash, S.lait.pr, dit() - n]; };
+      j.close(); const a = jour(50); S.lait.liv = 1; const b = jour(50), d = jour(1); S.lait.pr = 2; const e = jour(50); S.kids[0].bib = 0; return [a, b, d, e, jour(50), S.lait.liv]; }''')
+    assert r == [[50, 0, 0], [47, 1, 1], [1, 1, 1], [50, 2, 1], [50, 2, 1], 0], f'livraison du lait : {r}'
     assert not erreurs, erreurs
 print('Tout va bien.')
