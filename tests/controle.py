@@ -189,7 +189,7 @@ with sync_playwright() as p:
     # L'amoureux qui vit avec nous : il travaille, on le voit à l'école, et il rapporte sa paye
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); window.K = (n, at, tab) => ({ n, coat: 'roux', at, top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab, tabEc: 0, ote: 0, ecr: 0, lim: 60, bloc: 1 });
       window.avance = (n, stop) => { for (let i = 0; i < n * 10; i++) { j.step(.1); if (stop()) return 1; } return 0; };
-      S.jour = 5; S.vac0 = 4; S.loi = S.vote = null; S.imp = []; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 0)]; S.tod = .03; S.cash = 100; j.goTo(j.rm('ecol').door); }""")
+      S.jour = 5; S.vac0 = 4; S.loi = S.vote = null; S.imp = []; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 0)]; S.tod = j.hA(9.4); S.cash = 100; j.goTo(j.rm('ecol').door); }""")
     assert g.evaluate("avance(30, () => { const r = jeu.S.love.tr; return r && r.q === 'ecole' && jeu.posA(r).la > .5; })"), "on ne le voit pas arriver à l'école"
     assert g.evaluate("Math.abs(jeu.ouA() - jeu.P.x) < 200 && jeu.S.kids.every(k => k.at === 'papa')"), "il dépose les chatons sans qu'on le voie"
     assert g.evaluate("avance(60, () => jeu.S.love.bou != null) && jeu.S.kids.every(k => k.at === 'ecole') && jeu.TRV.includes(jeu.S.love.bou)"), 'il ne va pas laver les vitres'
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.love = null; S.jour = 5; S.vac0 = 4; S.kids = [K('Un', 'maison', 1), K('Deux', 'maison', 1)]; S.kids[1].club = 'foot'; S.tod = .4375; }")
     assert g.evaluate("jeu.heure()") == '18:30' and g.evaluate("(jeu.emmener(jeu.S.kids[0]), jeu.S.kids[0].at === 'maison' && /18 h 30, l'école est fermée/.test(document.querySelector('#boxB').textContent))"), "on emmène encore les chatons à l'école le soir"
     g.evaluate("jeu.close(); jeu.S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }"); assert not g.evaluate("avance(5, () => jeu.S.kids.some(k => k.at === 'papa'))"), "l'amoureux part à l'école le soir"
-    g.evaluate("jeu.S.love = null; jeu.S.tod = .02; jeu.S.kids.forEach(k => jeu.deposer(k, 1, 1))")
+    g.evaluate("jeu.S.love = null; jeu.S.tod = jeu.hA(9.6); jeu.S.kids.forEach(k => jeu.deposer(k, 1, 1))")
     r = g.evaluate("jeu.S.kids.map(k => (jeu.heureN() + (k.t - jeu.S.clock) / jeu.H1).toFixed(2) + jeu.resteT(k))"); assert r == ['16.50 Sortie à 16 h 30.', '18.50 Sortie à 18 h 30.'], f"la sortie de l'école est à la mauvaise heure : {r}"
     r = g.evaluate("() => { const j = jeu, S = j.S, t = S.tod * j.DAY - S.clock; j.auLit(); [...document.querySelectorAll('#boxB button')].find(b => /jusqu/.test(b.textContent)).click(); avance(6, () => !j.P.act); return [j.heure() >= '22:00', S.kids.every(k => S.clock > k.t), Math.abs(S.tod * j.DAY - S.clock - t) < 1]; }")
     assert r == [True, True, True], f"dormir dérègle l'heure : {r}"
@@ -378,9 +378,14 @@ with sync_playwright() as p:
     g.evaluate('jusqua(.4)'); assert g.is_visible('#busB') and 'à l\'arrêt' in g.inner_text('#busB'), 'le message du bus ne se voit pas'
     g.evaluate("jeu.S.cash = 50; jeu.panier(jeu.S.kids[2])"); [g.click(f'#boxB .item:has-text("{t}")') for t in ('Onigiri', 'Myrtilles', 'Brioche')]; clic('Fermer la boîte')
     assert g.evaluate("[jeu.S.cash, jeu.S.kids[2].pan.j]") == [49, 5], 'le panier repas ne se prépare pas'
-    g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(2.05); }')
+    g.evaluate('() => { jeu.close(); jeu.envoieBus([jeu.S.kids[0], jeu.S.kids[2]]); jusqua(1.3); }')
     assert g.evaluate("[jeu.S.cash, jeu.S.kids.map(k => k.at).join(), jeu.S.kids[0].top]") == [42, 'ecole,maison,ecole', 'uecol'], 'le bus se trompe de chatons, de prix ou de tenue'
     assert 'Deux' in g.inner_text('#busB'), "on ne sait pas qui a raté le bus"
+    # Le bus part avant l'ouverture de l'école, et ses chatons y sont dès qu'elle ouvre ; avant, la porte est fermée, mais on peut se mettre en route
+    assert g.evaluate("!jeu.ecoleOuv() && /bus/i.test(jeu.ouEst(jeu.S.kids[0]))"), "le bus part après l'ouverture de l'école"
+    g.evaluate("jusqua(1.55)"); assert g.evaluate("jeu.ecoleOuv() && !/bus/i.test(jeu.ouEst(jeu.S.kids[0])) && /juste à l'ouverture/.test(jeu.S.kids[0].log[0].t)"), "le bus n'arrive pas à l'ouverture de l'école"
+    r = g.evaluate("() => { const j = jeu, S = j.S, k = S.kids[1], t = S.tod, m = S.bus.m; S.tod = .5 / 24; S.bus.m = -1; const a = j.aPrendre().includes(k); j.emmener(k); const l = [a, k.at, j.aPrendre().includes(k)]; j.close(); jeu.school('ecol'); l.push(/ouvre à 9 h 30/.test(document.querySelector('#boxB').textContent)); [...document.querySelectorAll('#boxB button')].find(b => /Attendre/.test(b.textContent)).click(); l.push(j.heure(), /Déposer Deux/.test(document.querySelector('#boxB').textContent)); j.close(); k.at = 'maison'; k.acc = -1; S.bus.m = m; S.tod = t; return l; }")
+    assert r == [True, 'moi', False, True, '09:30', True], f"emmener son chaton avant l'ouverture : {r}"
     g.evaluate('jusqua(4.2)'); r = g.evaluate("jeu.S.kids.map(k => k.log.map(l => l.t).join(' '))"); assert 'à la cantine' in r[0] and 'son panier' in r[2] and g.evaluate('!jeu.S.kids[2].pan && jeu.S.kids[0].f > 95'), f'cantine ou panier : {r}'
     g.evaluate('jeu.close(); jeu.save()'); g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(800)
     g.evaluate('() => { window.jusqua = h => { let n = 0; while (jeu.S.tod * 24 < h && n++ < 20000) { if (jeu.mode !== "play") jeu.close(); jeu.step(.1); } }; jusqua(9.3); }')
