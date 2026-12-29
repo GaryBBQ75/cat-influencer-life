@@ -162,7 +162,21 @@ with sync_playwright() as p:
     g.evaluate("() => { const j = jeu, S = j.S; j.close(); S.kids = []; S.tod = .2; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 0, dn: 1, bou: 2395 }; S.jour = 5; j.goTo(300); }")
     assert g.evaluate("avance(60, () => jeu.S.love.dem && jeu.S.love.dem.k === 'venir')"), 'il ne demande jamais rien'
     g.evaluate('jeu.ouiA()'); clic('À pied'); assert g.evaluate("jeu.S.love.at === 'maison' && Math.abs(jeu.P.x - 300) < 60"), 'on se téléporte à son travail'
-    g.evaluate('jeu.goTo(2395)'); assert g.evaluate("avance(2, () => jeu.S.love.at === 'moi' && !jeu.S.love.dem)"), 'il ne rentre pas avec nous'
+    g.evaluate('jeu.goTo(jeu.S.love.bou)'); assert g.evaluate("avance(2, () => jeu.S.love.at === 'moi' && !jeu.S.love.dem)"), 'il ne rentre pas avec nous'
+    # Des heures fixes : il part au travail même s'il se promène avec nous, change d'immeuble, et rentre après 17 h
+    g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.kids = []; S.jour = 5; S.tod = j.hA(8.9); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'moi', j: 80, dj: 99 }; j.goTo(700); window.jusqua = (h, stop) => { for (let i = 0; i < 9000 && jeu.S.tod < jeu.hA(h); i++) { jeu.S.ventre = jeu.S.forme = 90; jeu.step(.1); if (stop && stop()) return 1; } return 0; }; }""")
+    r = g.evaluate("() => { const L = jeu.S.love, a = jusqua(11, () => L.bou != null), x = L.bou, y = jusqua(16, () => L.bou != null && L.bou !== x); jusqua(18.9); return [a, L.at, y, L.bou, jeu.chezNous()]; }")
+    assert r == [1, 'maison', 1, None, True], f'ses heures de travail ne sont pas respectées : {r}'
+    # Une journée chargée : il prévient la veille, on répond, et il s'arrange quand on ne peut pas
+    for jour, sorte in ((3, 'soir'), (7, 'matin')):
+        r = g.evaluate("""jour => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.vac0 = jour - 1; S.cong.j = []; S.kids = [K('Un', 'maison', 1)]; S.jour = jour - 1; S.tod = j.hA(20); S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; if (j.SONNE) return 'sonne';
+          j.occStep(); const q = j.APPELS.find(a => a.occ), v = !!q && /^Demain/.test(q.txt) && !!j.qr(q.txt); j.APPELS.length = 0; S.jour = jour; const o = j.occA(); S.love.arr = jour; return [v, o, j.occA()]; }""", jour)
+        assert r == [True, sorte, ''], f'il ne prévient pas quand il ne peut pas garder les chatons : {r}'
+    # Ses courses changent de repas et de boutique, et on les mange avec lui
+    assert g.evaluate("jeu.MENUS.length > 9 && jeu.MENUS.every((m, i, l) => { const f = m[1].map(id => jeu.FOOD.find(f => f.id === id)); return m[2] && f.every(q => q && q.s === f[0].s) && f[0].s !== jeu.FOOD.find(q => q.id === l[(i + 1) % l.length][1][0]).s; })"), 'ses courses se répètent, ou demandent deux boutiques'
+    r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.APPELS.length = 0; S.kids = []; S.vac0 = 4; S.jour = 5; S.tod = j.hA(17.5); S.sac = { su0: 1, su1: 1 }; S.love = { i: 0, p: 80, st: 2, ens: 1, at: 'maison', j: 40, dj: 99, dem: { k: 'courses', m: 1, l: ['su0', 'su1'], a: ['su0', 'su1'], j: 5, ok: 1, t: S.clock + 999 } };
+      j.enter(j.rm('home')); const vu = avance(20, () => /cuisin/.test(document.querySelector('#boxB').textContent) && /À table/.test(document.querySelector('#boxT').textContent)), L = S.love; j.close(); j.leave(); return [vu, L.dem, L.pan, L.mid.id, S.sac.su0, S.ventre > 95]; }""")
+    assert r == [1, None, None, 'su0', 0, True], f'il ne profite pas des courses : {r}'
     # Un chaton sans écran n'appelle jamais : un frère ou une sœur, sinon l'école
     g.evaluate("() => { const S = jeu.S; jeu.close(); S.love = null; S.kids = [K('Un', 'ecole', 0), K('Deux', 'maison', 1)]; S.kids[0].t0 = S.clock - 100; S.kids[0].t = S.clock - 1; }")
     assert g.evaluate("(() => { const a = jeu.quiAppelle().i; jeu.S.kids.pop(); return [a, jeu.quiAppelle().i.slice(0, 2)]; })()") == ['k:Deux', 'p:'], 'un chaton sans écran appelle encore'
