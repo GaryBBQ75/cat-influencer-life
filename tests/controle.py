@@ -48,6 +48,19 @@ with sync_playwright() as p:
       j.publish('photo', 1, ['Test'], [cv], 'Test', cv.toDataURL('image/jpeg')); return [j.S.cash - c0, j.WAITING.some(n => n.n === 'Nouveau jour')]; }""")
     assert r[0] > 0, 'une photo fait perdre des poissons'
     assert r[1], 'le message du nouveau jour disparaît après une photo'
+    # La photo se juge là où était le trait quand le doigt se pose ; jamais plus de trois floues de suite
+    r = g.evaluate("""() => { const j = jeu, S = j.S, o = [], b = document.querySelector('#shoot'), prend = p => { j.close(); j.goTo(1330); document.querySelector('#bSelfie').click(); j.step(.3); document.querySelector('#dressGo').click(); j.step(.3); if (j.mode !== 'view') return 'pas de photo : ' + j.mode;
+        j.SELF.t = Math.asin((p - .5) * 2); j.step(.0001); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); for (let i = 0; i < 12; i++) j.step(.05); b.click(); const n = S.flou; j.close(); return n; };
+      S.flou = 2; o.push(prend(.5)); S.flou = 0; for (let i = 0; i < 4; i++) o.push(prend(.01)); S.flou = 0; j.close(); return o; }""")
+    assert r == [1, 1, 2, 3, 2], f'les photos sont toujours floues : {r}'
+    # Après une image lente, les chats en trottinette et les taxis font demi-tour une seule fois : ils ne tremblent pas sur place
+    r = g.evaluate("""() => { const j = jeu; j.close(); j.goTo(1330); const n = j.NPC.find(n => n.sc), t = j.TAX[0]; n.wave = 0; n.x = n.a + 1; n.dir = -1; t.x = -299; t.d = -1; j.step(.05); let d = n.dir, e = t.d, k = 0; for (let i = 0; i < 40; i++) { j.step(.016); if (n.dir !== d || t.d !== e) k++; d = n.dir; e = t.d; } return [k, n.dir, t.d]; }""")
+    assert r == [0, 1, 1], f'des chats tremblent dans la rue : {r}'
+    # Dormir : on voit le joueur allongé, dans son lit comme dehors
+    r = g.evaluate("""() => { const j = jeu, cv = document.createElement('canvas'); cv.width = cv.height = 400; const x = cv.getContext('2d', { willReadFrequently: true }), S = j.S, o = [S.coat, S.mais]; S.coat = 'roux';
+      const large = (s, X) => { j.close(); j.P.act = null; j.goTo(X); const vue = () => { x.setTransform(1, 0, 0, 1, 0, 0); j.render(x, 400, 400, j.P.x, -60, 1, 1, { me: 1 }); return x.getImageData(0, 0, 400, 400).data; }; j.dormir(1, s); const a = vue(); j.P.act = null; const b = vue(); let l = 400, r = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) { const p = i / 4 % 400; l = Math.min(l, p); r = Math.max(r, p); } return r - l; };
+      const a = large(undefined, 1330); j.enter(j.rm('home')); const s = j.SPOTS.find(s => s.id === 'hlit' && (!s.if || s.if())), b = large(s, s.x); j.P.act = null; [S.coat, S.mais] = o; j.goTo(1330); return [a, b]; }""")
+    assert r[0] > 110 and r[1] > 90, f"on ne voit pas le joueur allongé : {r}"
     # Plus d'impôts du tout : un nouveau jour ne coûte rien, même avec la plus belle maison, et les vieilles feuilles disparaissent
     clic = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
     r = g.evaluate("""() => { const j = jeu, o = JSON.parse(JSON.stringify(j.S)); j.load({ ...o, own: [...o.own, 'h1', 'h2', 'h3', ...j.ITEMS.filter(i => i.k === 'car').map(i => i.id)], mais: 5, love: null, imp: [{ j: 8, t: 20, l: [['Loyer du carton', 20]] }] }); const S = j.S, n = S.imp.length;
