@@ -127,6 +127,19 @@ with sync_playwright() as p:
     # Un bébé ressemble à ses deux parents, quel que soit l'animal : dessiné sans erreur, et différent de chacun d'eux
     r = g.evaluate("""() => { const j = jeu, im = k => j.kidPic({ coat: k, top: '', head: '' }, 120, 120).toDataURL(), mal = []; for (const b of [...Object.keys(j.ESPECES), 'noir', 'creme', 'pie']) for (let n = 0; n < 6; n++) { const k = j.mixte('roux', b, n), q = im(k); if (q === im('roux') || q === im(b)) mal.push(k); if (j.ESPECES[b] && !/^mi-chat mi-/.test(j.miQuoi(k))) mal.push(b); } return mal; }""")
     assert not r, f'des bébés ne ressemblent pas à leurs parents : {r}'
+    # Les poils : chaque sorte et chaque petit plus se voit sur le chaton (toutes les couleurs, et les mélanges), et une ancienne couleur ne change pas
+    r = g.evaluate("""() => { const j = jeu, mal = [], im = k => j.kidPic({ coat: k, top: '', head: '' }, 120, 120, { ex: '' }).toDataURL(), l = [...Object.keys(j.COATS).filter(k => !['bois', 'or'].includes(k)), j.mixte('roux', 'ours', 3), j.mixte('gris', 'cani', 1)];
+      for (const b of l) { const nu = im(b); for (const p of ['l', 'f', 'e']) if (im(j.robe(b, p)) === nu) mal.push(b + p); for (const q in j.PLUSP) if (j.PLUSP[q].ok(j.COATS[b]) && im(j.robe(b, '', [q])) === nu) mal.push(b + q); }
+      if (j.robe('roux') !== 'roux' || j.miQuoi(j.robe(j.mixte('roux', 'ours', 3), 'f')) !== 'mi-chat mi-ours' || j.mixte('roux+f', 'gris', 2) !== 'mix~roux~gris~2') mal.push('nom'); return mal; }""")
+    assert r == [], f'des poils ne se voient pas : {r}'
+    # On les choisit en pondant, on peut changer tant que l'œuf n'a pas éclos, et le chaton les garde après avoir fermé le jeu
+    choisir = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
+    g.evaluate("() => { const S = jeu.S; jeu.close(); S.mais = 5; S.kids = []; S.couv = []; S.love = S.oeuf = null; jeu.pondre('gris'); }")
+    for q in ('Frisés', 'Yeux de deux couleurs', 'Oreilles repliées', 'Pinceaux', 'Pondre mon œuf'): g.evaluate(choisir, q)
+    assert g.evaluate('jeu.S.oeuf.c') == 'gris+fvp', "l'œuf n'a pas les poils choisis"
+    g.evaluate('jeu.close(); jeu.poilsSheet()'); g.evaluate(choisir, 'Longs'); g.evaluate('jeu.close(); jeu.adopt(jeu.S.oeuf.c)'); g.evaluate(choisir, 'son prénom'); g.evaluate('jeu.close(); jeu.save()')
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700); assert g.evaluate('[jeu.S.kids[0].coat, jeu.poilTxt(jeu.S.kids[0].coat)]') == ['gris+lvp', 'Poils longs, yeux de deux couleurs, pinceaux aux oreilles'], 'le chaton a perdu ses poils'
+    g.evaluate('jeu.close(); jeu.S.kids = []')
     # Avec un amoureux ours : l'œuf est un mélange, on le dépose à la couveuse géante (8 poissons), il éclot, et la partie s'en souvient
     appuie = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = 5; S.kids = []; S.couv = []; S.oeuf = null; S.cash = 100; S.jour = 4; while (j.pleinC(S.jour)) S.jour++; S.love = { i: Object.keys(j.GENS).find(i => j.GENS[i].coat === 'ours'), p: 90, st: 2, at: 'ville', j: 80 }; j.pondre(); }""")
