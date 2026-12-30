@@ -127,6 +127,19 @@ with sync_playwright() as p:
     # Un bébé ressemble à ses deux parents, quel que soit l'animal : dessiné sans erreur, et différent de chacun d'eux
     r = g.evaluate("""() => { const j = jeu, im = k => j.kidPic({ coat: k, top: '', head: '' }, 120, 120).toDataURL(), mal = []; for (const b of [...Object.keys(j.ESPECES), 'noir', 'creme', 'pie']) for (let n = 0; n < 6; n++) { const k = j.mixte('roux', b, n), q = im(k); if (q === im('roux') || q === im(b)) mal.push(k); if (j.ESPECES[b] && !/^mi-chat mi-/.test(j.miQuoi(k))) mal.push(b); } return mal; }""")
     assert not r, f'des bébés ne ressemblent pas à leurs parents : {r}'
+    # Les poils : chaque sorte et chaque petit plus se voit sur le chaton (toutes les couleurs, et les mélanges), et une ancienne couleur ne change pas
+    r = g.evaluate("""() => { const j = jeu, mal = [], im = k => j.kidPic({ coat: k, top: '', head: '' }, 120, 120, { ex: '' }).toDataURL(), l = [...Object.keys(j.COATS).filter(k => !['bois', 'or'].includes(k)), j.mixte('roux', 'ours', 3), j.mixte('gris', 'cani', 1)];
+      for (const b of l) { const nu = im(b); for (const p of ['l', 'f', 'e']) if (im(j.robe(b, p)) === nu) mal.push(b + p); for (const q in j.PLUSP) if (j.PLUSP[q].ok(j.COATS[b]) && im(j.robe(b, '', [q])) === nu) mal.push(b + q); }
+      if (j.robe('roux') !== 'roux' || j.miQuoi(j.robe(j.mixte('roux', 'ours', 3), 'f')) !== 'mi-chat mi-ours' || j.mixte('roux+f', 'gris', 2) !== 'mix~roux~gris~2') mal.push('nom'); return mal; }""")
+    assert r == [], f'des poils ne se voient pas : {r}'
+    # On les choisit en pondant, on peut changer tant que l'œuf n'a pas éclos, et le chaton les garde après avoir fermé le jeu
+    choisir = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
+    g.evaluate("() => { const S = jeu.S; jeu.close(); S.mais = 5; S.kids = []; S.couv = []; S.love = S.oeuf = null; jeu.pondre('gris'); }")
+    for q in ('Frisés', 'Yeux de deux couleurs', 'Oreilles repliées', 'Pinceaux', 'Pondre mon œuf'): g.evaluate(choisir, q)
+    assert g.evaluate('jeu.S.oeuf.c') == 'gris+fvp', "l'œuf n'a pas les poils choisis"
+    g.evaluate('jeu.close(); jeu.poilsSheet()'); g.evaluate(choisir, 'Longs'); g.evaluate('jeu.close(); jeu.adopt(jeu.S.oeuf.c)'); g.evaluate(choisir, 'son prénom'); g.evaluate('jeu.close(); jeu.save()')
+    g.reload(); g.wait_for_timeout(1500); g.click('#go'); g.wait_for_timeout(700); assert g.evaluate('[jeu.S.kids[0].coat, jeu.poilTxt(jeu.S.kids[0].coat)]') == ['gris+lvp', 'Poils longs, yeux de deux couleurs, pinceaux aux oreilles'], 'le chaton a perdu ses poils'
+    g.evaluate('jeu.close(); jeu.S.kids = []')
     # Avec un amoureux ours : l'œuf est un mélange, on le dépose à la couveuse géante (8 poissons), il éclot, et la partie s'en souvient
     appuie = "t => { const b = [...document.querySelectorAll('#boxB button')].find(b => b.textContent.includes(t)); if (!b) throw Error('bouton absent : ' + t); b.click(); }"
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.mais = 5; S.kids = []; S.couv = []; S.oeuf = null; S.cash = 100; S.jour = 4; while (j.pleinC(S.jour)) S.jour++; S.love = { i: Object.keys(j.GENS).find(i => j.GENS[i].coat === 'ours'), p: 90, st: 2, at: 'ville', j: 80 }; j.pondre(); }""")
@@ -349,6 +362,14 @@ with sync_playwright() as p:
       const pix = c => { S.pous.c = c; j.render(v.getContext('2d'), 200, 200, j.rm('home').x + j.pousH(), -60, 1, 1, { still: 1 }); return v.toDataURL(); }, vue = pix(0) !== pix(1), dit = () => { j.goTo(j.rm('home').x + j.pousH()); j.step(.02); return j.near && j.near.t; }, a = dit(); j.act(); const b = S.pous.on, d = dit(); const cachee = pix(0) === pix(1); j.act(); l.push([vue, a, b, d, cachee, S.pous.on]); }
       S.mais = am; S.own = own; j.close(); j.goTo(2400); return l; }''')
     assert r == [[True, 'Prendre la poussette', 1, 'Ranger la poussette ici', True, 0]] * 4, f'poussette à la maison : {r}'
+    # Dans les bras : on voit le chaton, il y reste jusqu'à ce qu'on le pose. Le porte-œuf et le porte-chaton coûtent moins cher que la poussette et ont leur place chez soi
+    r = g.evaluate('''() => { const j = jeu, S = j.S, G = JSON.stringify([S.kids, S.oeuf, S.pous, S.cash, S.mais, S.love]), pas = n => { for (let i = 0; i < n; i++) j.step(.05); }; j.close(); S.love = null; S.pous = null; S.oeuf = { c: 'gris', h: 10 }; j.goTo(2400); S.kids = ['Un', 'Deux'].map(n => ({ n, coat: 'noir', at: 'moi', top: '', head: '', lv: 0, f: 90, s: 80, j: 80, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 }));
+      const v = document.createElement('canvas'); v.width = v.height = 200; const vue = () => { const t = j.P.x; j.render(v.getContext('2d'), 200, 200, t, -50, 1.5, 1, { me: 1 }); return v.toDataURL(); }; pas(4); const k = S.kids[0]; j.dansBras(k); S.clock += 5000; pas(4); const av = vue(); k.coat = 'mimi'; const vu = vue() !== av; k.coat = 'noir'; const reste = j.brasK() === k;
+      j.dansBras(S.kids[1]); const un = S.kids.filter(q => q.porte).length === 1; j.poser(S.kids[1]); const pose = !j.brasK() && S.kids[1].at === 'moi';
+      S.cash = 7; j.portSheet(); clicP('8'); const sans = S.porto === null && S.cash === 7; S.cash = 22; clicP('8'); clicP('14'); const paye = S.cash === 0 && !S.porto.on && !S.portk.on; clicP('Mettre le porte-œuf'); const oeuf = j.sacO() === S.oeuf && !j.oeufP(); clicP('Mettre le porte-chaton'); const chat = j.sacK() === k && j.portes().length === 2, plein = !j.dansBras(S.kids[1]);
+      S.oeuf.h = 100; j.close(); j.adopt('gris'); clicP("C'est son prénom"); pas(4); const ne = !S.oeuf && !S.porto.on && S.kids.length === 3; for (const t of [0, 1]) { S.mais = t; j.enter(j.rm('home')); j.close(); j.goTo(j.rm('home').x + j.portX()); pas(1); if (!j.near || j.near.t !== 'Porte-œuf et porte-chaton') throw Error('porte-œuf introuvable à la maison ' + t); }
+      j.close(); j.goTo(2400); S.porto = S.portk = null; [S.kids, S.oeuf, S.pous, S.cash, S.mais, S.love] = JSON.parse(G); return [vu, reste, un, pose, sans, paye, oeuf, chat, plein, ne]; }''')
+    assert r == [True] * 10, f'dans les bras, porte-œuf et porte-chaton : {r}'
     # Toutes les maisons ont un numéro ; un copain invite, et l'adresse de l'invitation mène à sa porte
     r = g.evaluate("""() => { const j = jeu, S = j.S, m = j.MAISONN.map(m => j.numero(j.porteM(m))), rue = j.MAISONN.map(m => j.adresse(j.porteM(m))); j.close(); S.sej = null; S.anv = null; S.anvJ = -9; S.jour = 20; S.tod = .2; S.cop = [];
       S.kids = ['Un', 'Deux'].map(n => ({ n, coat: 'roux', at: 'maison', top: '', head: '', lv: 1, f: 70, s: 80, j: 50, veut: '', ec: 'ecol', sav: 0, club: '', cl: {}, log: [], pics: [], tab: 0, ecr: 0, lim: 60, bloc: 1 }));
@@ -417,6 +438,11 @@ with sync_playwright() as p:
     # Les anciennes parties : seuls les bébés qui n'ont jamais été à l'école passent à la crèche
     r = g.evaluate("""() => { const j = jeu; j.close(); const o = JSON.parse(JSON.stringify(j.S)), b = (n, q) => BB(n, { ec: 'ecol', at: 'maison', ne: 8, ...q }); j.load({ ...o, v: 7, jour: 9, kids: [b('A'), b('B', { ne: 1 }), b('C', { at: 'ecole', t: 1e9 }), b('D', { lv: 1 }), b('E', { bus: 1 }), b('F', { ec: 'mont' })] }); const r = j.S.kids.map(k => k.n + k.ec); j.load(o); return r; }""")
     assert r == ['Acrec', 'Becol', 'Cecol', 'Decol', 'Eecol', 'Fmont'], f'une ancienne partie change un chaton de place : {r}'
+    # Rester petit, au choix pour chaque chaton : le bébé garde crèche, lait et taille ; on change d'avis et son âge repart d'où il était
+    r = g.evaluate("""() => { const j = jeu, S = j.S; j.close(); j.WAITING.length = 0; const avant = JSON.stringify(S); S.kids = [BB('Reste'), BB('Grandit'), BB('Classe', { ec: 'ecol', lv: 2, sav: 4, ne: -99 }), BB('Depasse', { ne: S.jour - 6 })]; const [a, b, c, d] = S.kids; for (const k of [a, c, d]) j.resterP(k, 1);
+      for (let i = 0; i < 20; i++) j.newDay(); for (let i = 0; i < 9; i++) j.apprend(c, 1); const f = k => [j.petitC(k), j.finiC(k), j.bb(k)], l = [f(a), f(b), c.lv, f(d), j.WAITING.some(q => /Reste .*(passé|attend)/.test(q.t))];
+      j.load(JSON.parse(JSON.stringify(S))); const q = j.S.kids; l.push(q.map(k => k.petit)); j.resterP(q[0], 0); j.resterP(q[2], 0); for (let i = 0; i < 2; i++) j.newDay(); l.push(f(q[0])); j.newDay(); l.push(f(q[0]), j.apprend(q[2], 1), q[2].lv); j.load(JSON.parse(avant)); j.WAITING.length = j.APPELS.length = 0; return l; }""")
+    assert r == [[True, False, True], [False, True, False], 2, [True, False, True], False, [1, 0, 1, 1], [True, False, True], [False, True, False], True, 3], f'rester petit ne marche pas : {r}'
     # L'amoureux emmène le bébé à la crèche, même pendant les vacances de l'école, mais pas celui qui a passé l'âge
     g.evaluate("""() => { const j = jeu, S = j.S; j.close(); S.kids = [BB('Petit', { at: 'maison' }), BB('Passé', { at: 'maison', ne: S.jour - 5 })]; S.love = { i: 0, p: 90, st: 2, ens: 1, at: 'maison', j: 80, dj: 99 }; S.cash = 50; S.tod = .03; j.goTo(2400); }""")
     r = g.evaluate("() => { const j = jeu, S = j.S; let n = 0; while (S.kids[0].at !== 'ecole' && S.tod < .3 && n++ < 9000) { if (j.mode !== 'play') j.close(); j.step(.1); } return S.kids.map(k => k.at); }")
