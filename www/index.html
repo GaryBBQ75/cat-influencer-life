@@ -2273,7 +2273,7 @@ const SAY = [
 ];
 // Tire sans remise : une phrase ne revient qu'une fois toutes les autres dites
 const BAGS = {};
-const draw = (k, l) => { let b = BAGS[k]; if (!b || !b.length) { b = BAGS[k] = l.map((_, i) => i).sort(() => Math.random() - .5); if (l.length > 1 && b[b.length - 1] === BAGS[k + '!']) b.reverse(); } const i = b.pop(); BAGS[k + '!'] = i; return l[i]; };
+const draw = (k, l) => { let b = BAGS[k] && (BAGS[k] = BAGS[k].filter(i => i < l.length)); if (!b || !b.length) { b = BAGS[k] = l.map((_, i) => i).sort(() => Math.random() - .5); if (l.length > 1 && b[b.length - 1] === BAGS[k + '!']) b.reverse(); } const i = b.pop(); BAGS[k + '!'] = i; return l[i]; };
 const answer = (t, n) => {
   if (mechant(t)) return draw('pique', PIQUE); const i = noeud(n) ? -1 : SAY.findIndex(s => s[0].source !== '\\?' && s[0].test(t)); // sous une photo : on répond à ce qui est écrit
   if (i >= 0) return draw('say' + i, SAY[i][1]); const [r, g] = causer(n, t); return g ? 'Avec plaisir ! Appelle-moi, et on choisit l\'endroit.' : r;
