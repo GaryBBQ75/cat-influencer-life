@@ -7491,7 +7491,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 /* ───────── Mon compte : les parties gardées en ligne (dossier serveur/) ───────── */
 /* L'appareil garde toujours sa partie ; le compte en tient une copie à jour. Si une partie a avancé sur deux appareils, on demande
    laquelle garder, et l'autre reste dans les anciennes versions du serveur. `chat-nuage` = { mail, jeton, le, p: { clé: { rev, h } } } */
-const NUAGE = window.NUAGE || 'https://cat-compte.garylegrill.com', CN = 'chat-nuage';
+const NUAGE = window.NUAGE || 'https://cat-compte.57.129.170.196.sslip.io', CN = 'chat-nuage';
 let NUpl = {}, NU = lisJ(CN, null), NUok = false, NUvu = false, NUb = null, NUq = [], NUdit = '', NUdernier = 0;
 const ecrisN = () => { try { NU ? ecrisJ(CN, NU) : localStorage.removeItem(CN); } catch { } };
 const api = async (chemin, corps, m) => {
