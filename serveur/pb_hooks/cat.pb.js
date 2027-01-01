@@ -25,6 +25,7 @@ onBootstrap((e) => {
   s.rateLimits.enabled = true
   s.rateLimits.rules = [
     { label: '*:requestOTP', maxRequests: 5, duration: 600, audience: '' },
+    { label: '/api/cat/google', maxRequests: 12, duration: 600, audience: '' },
     { label: '*:authWithOTP', maxRequests: 12, duration: 600, audience: '' },
     { label: '/api/', maxRequests: 240, duration: 60, audience: '' }
   ]
@@ -47,7 +48,21 @@ onRecordRequestOTPRequest((e) => {
   e.next()
 }, 'users')
 
-routerAdd('GET', '/api/cat/etat', (e) => e.json(200, { ok: !!($os.getenv('RESEND_API_KEY') || ($os.getenv('SMTP_HOST') && ($os.getenv('SMTP_PASS') || !$os.getenv('SMTP_USER')))), android: $os.getenv('COMPTE_ANDROID') === '1' }))
+// Continuer avec Google : le jeu apporte le jeton signé par Google, on le fait vérifier par Google. Aucun secret nécessaire
+routerAdd('POST', '/api/cat/google', (e) => {
+  const b = e.requestInfo().body, id = $os.getenv('GOOGLE_CLIENT_ID'), jeton = String(b.jeton || '')
+  if (!id || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jeton)) throw new BadRequestError('Connexion Google impossible.')
+  const r = $http.send({ url: ($os.getenv('GOOGLE_VERIF') || 'https://oauth2.googleapis.com/tokeninfo') + '?id_token=' + jeton, timeout: 10 }), t = r.json || {}
+  const sur = r.statusCode === 200 && t.aud === id && ['accounts.google.com', 'https://accounts.google.com'].includes(t.iss) && String(t.email_verified) === 'true' && +t.exp * 1000 > Date.now() && t.email && b.nonce && t.nonce === b.nonce
+  if (!sur) throw new BadRequestError('Connexion Google refusée.')
+  const mail = String(t.email).trim().toLowerCase(); let u = null; try { u = e.app.findAuthRecordByEmail('users', mail) } catch { }
+  if (!u) { if (b.accord !== true) throw new BadRequestError("Il faut l'accord d'un adulte."); u = new Record(e.app.findCollectionByNameOrId('users')); u.set('email', mail); u.setRandomPassword() }
+  if (u.getDateTime('accord').isZero()) u.set('accord', new DateTime())
+  u.set('verified', true); e.app.save(u)
+  return $apis.recordAuthResponse(e, u, 'google')
+}, $apis.bodyLimit(16 * 1024))
+
+routerAdd('GET', '/api/cat/etat', (e) => e.json(200, { ok: !!($os.getenv('RESEND_API_KEY') || ($os.getenv('SMTP_HOST') && ($os.getenv('SMTP_PASS') || !$os.getenv('SMTP_USER')))), android: $os.getenv('COMPTE_ANDROID') === '1', google: $os.getenv('GOOGLE_CLIENT_ID') || '' }))
 
 routerAdd('GET', '/api/cat/parties', (e) => e.json(200, e.app.findRecordsByFilter('parties', 'joueur = {:j}', 'cree', 50, 0, { j: e.auth.id }).map((r) => ({ cle: r.get('cle'), nom: r.get('nom'), rev: r.getInt('rev'), maj: r.getString('maj') }))), $apis.requireAuth('users'))
 
