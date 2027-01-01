@@ -6,7 +6,7 @@ def appareil(b,er):
     c=b.new_context(viewport={'width':412,'height':860}); c.add_init_script("window.NUAGE='http://127.0.0.1:8090'"); g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e))); g.goto(PAGE); g.wait_for_timeout(1500); return g
 def connecte(g,mail,shot=None):
     if os.path.exists('/tmp/mail.txt'): os.remove('/tmp/mail.txt')
-    g.click('#bCompte'); g.fill('#compteB input[type=email]',mail); g.check('#compteB input[type=checkbox]')
+    g.click('#bCompte'); g.evaluate("()=>[...document.querySelectorAll('#compteB button')].find(b=>/adresse e-mail/.test(b.textContent)&&!b.hidden)?.click()"); g.fill('#compteB input[type=email]',mail); g.check('#compteB input[type=checkbox]')
     if shot: g.screenshot(path=shot)
     g.click('text=Recevoir le code'); g.wait_for_selector('#compteB input[inputmode=numeric]'); g.wait_for_timeout(500)
     g.fill('#compteB input[inputmode=numeric]',re.search(r'\b\d{6}\b',open('/tmp/mail.txt').read()).group()); g.click('text=Me connecter'); fini(g)
